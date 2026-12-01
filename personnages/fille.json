@@ -1,0 +1,68 @@
+{
+  "mouvement": {
+    "type": "bob",
+    "vitesse": 2.0,
+    "phase": 1,
+    "amplitude": 4
+  },
+  "ombre": 90,
+  "robe": {
+    "haut": 104,
+    "bas": 168,
+    "h": 165,
+    "couleur": [
+      0.93,
+      0.7,
+      0.7
+    ]
+  },
+  "bras": {
+    "ecart": 66
+  },
+  "mains_jointes_si": [
+    "priere"
+  ],
+  "tete": {
+    "y": -245,
+    "rx": 84,
+    "ry": 82
+  },
+  "yeux": {
+    "dy": 10,
+    "ecart": 30,
+    "graine": 1.9,
+    "fermes_si": [
+      "priere"
+    ]
+  },
+  "sourire": {
+    "dy": 48,
+    "w": 13
+  },
+  "joues": {
+    "dy": 32,
+    "ecart": 50
+  },
+  "id": "fille",
+  "nom": "Une fillette",
+  "description": {
+    "id": "fille",
+    "nom": "Une fillette",
+    "type": "fille",
+    "age": "jeune",
+    "cheveux": "cheveux châtains longs",
+    "coiffe": "aucune",
+    "vetement": "robe rose",
+    "accessoire": "aucun"
+  },
+  "echelle": 0.78,
+  "cheveux": {
+    "style": "longs",
+    "couleur": [
+      0.52,
+      0.36,
+      0.24
+    ]
+  },
+  "generateur": 4
+}

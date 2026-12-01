@@ -55,6 +55,50 @@ function p_baton(ctx, h) {
   ctx.arc(100, -h - 70, 18, -PI, 0); ctx.stroke();
 }
 
+// ---------- objets tenus (dessinés devant le corps, après les bras) ----------
+const PARCHEMIN = [0.96, 0.92, 0.80];
+
+function p_rouleau(ctx, h) {
+  const y = -h * 0.62;
+  ctx.rectangle(-34, y - 12, 68, 24); fill_stroke(ctx, PARCHEMIN, BROWN, 3);
+  for (const dx of [-38, 38]) { ellipse(ctx, dx, y, 9, 15); fill_stroke(ctx, [0.88, 0.80, 0.62], BROWN, 3); }
+}
+
+function p_harpe(ctx, h) {
+  const x0 = -112, y0 = -h * 0.40;
+  ctx.move_to(x0 - 24, y0 - 70); ctx.curve_to(x0 - 30, y0 + 10, x0 + 30, y0 + 10, x0 + 24, y0 - 70);
+  ctx.set_source_rgb(...GOLD); ctx.set_line_width(9); ctx.set_line_cap("round"); ctx.stroke();
+  ctx.move_to(x0 - 26, y0 - 66); ctx.line_to(x0 + 26, y0 - 66); ctx.stroke();
+  ctx.set_source_rgb(...BROWN); ctx.set_line_width(2);
+  for (const dx of [-12, 0, 12]) { ctx.move_to(x0 + dx, y0 - 64); ctx.line_to(x0 + dx, y0 - 8); ctx.stroke(); }
+}
+
+function p_lampe(ctx, h, t) {
+  const x0 = 92, y0 = -h * 0.30;
+  ellipse(ctx, x0, y0, 26, 12); fill_stroke(ctx, [0.80, 0.52, 0.32], BROWN, 3);
+  const fl = 1 + 0.08 * Math.sin(t * 9);
+  ctx.move_to(x0 + 18, y0 - 8);
+  ctx.curve_to(x0 + 8, y0 - 26 * fl, x0 + 22, y0 - 40 * fl, x0 + 24, y0 - 46 * fl);
+  ctx.curve_to(x0 + 34, y0 - 30 * fl, x0 + 32, y0 - 16, x0 + 18, y0 - 8);
+  ctx.set_source_rgb(0.98, 0.75, 0.30); ctx.fill();
+}
+
+function p_coffret(ctx, h) {
+  const y = -h * 0.62;
+  ctx.rectangle(-30, y - 20, 60, 42); fill_stroke(ctx, GOLD, BROWN, 3);
+  ctx.set_source_rgb(0.78, 0.38, 0.34); ctx.rectangle(-5, y - 20, 10, 42); ctx.fill();
+  ctx.rectangle(-30, y - 2, 60, 8); ctx.fill();
+}
+
+function p_casque(ctx, hy, couleur) {
+  ctx.move_to(-92, hy - 10);
+  ctx.curve_to(-96, hy - 140, 96, hy - 140, 92, hy - 10);
+  ctx.curve_to(60, hy - 40, -60, hy - 40, -92, hy - 10);
+  fill_stroke(ctx, couleur);
+  ctx.move_to(-30, hy - 108); ctx.curve_to(-20, hy - 170, 40, hy - 170, 48, hy - 104);
+  ctx.set_source_rgb(0.78, 0.30, 0.28); ctx.set_line_width(20); ctx.set_line_cap("round"); ctx.stroke();
+}
+
 function p_boucles_arriere(ctx, hy, couleur) {
   ctx.set_source_rgb(...couleur);
   for (const [cx, cy, r] of [[-70, -30, 32], [70, -30, 32], [-50, -70, 36], [50, -70, 36], [0, -85, 40], [-80, 5, 26], [80, 5, 26]]) {
@@ -182,6 +226,7 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
   if ((spec.mains_jointes_si || []).includes(humeur)) p_mains_jointes(ctx);
   else arms(ctx, 0, 0, r.h, spec.bras.ecart, r.couleur);
   if (spec.baton) p_baton(ctx, r.h);
+
   if (cv && cv.style === "boucles") p_boucles_arriere(ctx, hy, cv.couleur);
   ellipse(ctx, 0, hy, tete.rx, tete.ry); fill_stroke(ctx, SKIN);
   if (cv && cv.style === "boucles") p_boucles_avant(ctx, hy, cv.couleur);
@@ -195,6 +240,7 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
   if (coiffe) {
     if (coiffe.type === "turban") p_turban(ctx, hy, coiffe.couleur, coiffe.bande);
     else if (coiffe.type === "voile") p_voile_avant(ctx, hy, coiffe.couleur);
+    else if (coiffe.type === "casque") p_casque(ctx, hy, coiffe.couleur);
     else if (coiffe.type === "couronne") p_couronne(ctx, hy, coiffe.couleur);
   }
   const y_ = spec.yeux;
@@ -212,6 +258,11 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
   }
   const j = spec.joues;
   cheeks(ctx, 0, hy + j.dy, j.ecart);
+  // objets tenus : dessinés en dernier pour ne pas être cachés par la barbe
+  if (spec.objet === "rouleau") p_rouleau(ctx, r.h);
+  else if (spec.objet === "harpe") p_harpe(ctx, r.h);
+  else if (spec.objet === "lampe") p_lampe(ctx, r.h, t);
+  else if (spec.objet === "coffret") p_coffret(ctx, r.h);
   if (spec.aureole) p_aureole(ctx, hy, t);
   ctx.restore();
 }
@@ -282,6 +333,7 @@ export function depuisDescription(p) {
   const spec = base(type === "ange" ? "ange" : type === "femme" || type === "fille" ? "femme" : "homme");
   spec.id = p.id; spec.nom = p.nom || p.id; spec.description = p;
   if (enfant) { spec.echelle = 0.78; spec.robe.h = 150; }
+  if (type === "geant") spec.echelle = 1.22;
   const age = norm(p.age), cheveux = norm(p.cheveux), coiffe = norm(p.coiffe);
   const vetement = norm(p.vetement), accessoire = norm(p.accessoire);
   const tout = [cheveux, coiffe, vetement, accessoire].join(" ");
@@ -304,10 +356,14 @@ export function depuisDescription(p) {
   else if (coiffe.includes("voile") || coiffe.includes("capuche") || coiffe.includes("foulard")) {
     spec.coiffe = { type: "voile", couleur: couleur(coiffe, COULEURS, VEIL) };
     if (spec.cheveux && spec.cheveux.style === "longs") spec.cheveux.style = "frange";
-  } else if (coiffe.includes("couronne")) spec.coiffe = { type: "couronne", couleur: couleur(coiffe, COULEURS, GOLD) };
+  } else if (coiffe.includes("casque")) spec.coiffe = { type: "casque", couleur: couleur(coiffe, COULEURS, [0.72, 0.72, 0.74]) };
+  else if (coiffe.includes("couronne")) spec.coiffe = { type: "couronne", couleur: couleur(coiffe, COULEURS, GOLD) };
   if (tout.includes("aureole")) spec.aureole = true;
   // la frange est faite pour dépasser d'un voile : sur une tête nue, ce sont des cheveux courts
   if (spec.cheveux && spec.cheveux.style === "frange" && (!spec.coiffe || spec.coiffe.type === "couronne")) spec.cheveux.style = "courts";
+  // un homme barbu sans coiffe a aussi des cheveux (de la couleur de sa barbe), sauf s'il est « chauve »
+  if (spec.barbe && !spec.cheveux && (!spec.coiffe || spec.coiffe.type === "couronne"))
+    spec.cheveux = { style: "courts", couleur: spec.barbe.couleur };
   if (cheveux.includes("chauve")) delete spec.cheveux;
   spec.generateur = GENERATEUR;
 
@@ -316,11 +372,15 @@ export function depuisDescription(p) {
     spec.ceinture = { type: "bande", couleur: spec.coiffe.couleur, rect: [-60, -110, 120, 12] };
   if (tout.includes("ailes")) spec.ailes = { couleur: WHITE, contour: [0.86, 0.78, 0.62] };
   if (tout.includes("baton") || tout.includes("houlette")) spec.baton = true;
+  for (const [mots, objet] of [[["rouleau", "parchemin"], "rouleau"], [["harpe", "lyre"], "harpe"],
+    [["lampe"], "lampe"], [["coffret", "cadeau", "offrande"], "coffret"]]) {
+    if (mots.some((m) => tout.includes(m))) { spec.objet = objet; break; }
+  }
   return spec;
 }
 
 // Version du générateur : un personnage gardé dans le téléphone avec une version plus ancienne est refait.
-export const GENERATEUR = 2;
+export const GENERATEUR = 4;
 
 // ---------- chargement ----------
 // 1) personnages/<id>.json publiés avec l'appli ; 2) personnages déjà créés sur ce téléphone ;

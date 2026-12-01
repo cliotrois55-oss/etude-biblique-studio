@@ -1,0 +1,85 @@
+{
+  "mouvement": {
+    "type": "bob",
+    "vitesse": 2.2,
+    "amplitude": 4
+  },
+  "ombre": 95,
+  "robe": {
+    "haut": 110,
+    "bas": 175,
+    "h": 165,
+    "couleur": [
+      0.52,
+      0.66,
+      0.5
+    ]
+  },
+  "ceinture": {
+    "type": "bande",
+    "couleur": [
+      0.85,
+      0.68,
+      0.33
+    ],
+    "rect": [
+      -64,
+      -105,
+      128,
+      16
+    ]
+  },
+  "bras": {
+    "ecart": 70
+  },
+  "mains_jointes_si": [
+    "priere"
+  ],
+  "tete": {
+    "y": -250,
+    "rx": 92,
+    "ry": 88
+  },
+  "yeux": {
+    "dy": 5,
+    "ecart": 32,
+    "graine": 0.7,
+    "fermes_si": [
+      "priere"
+    ]
+  },
+  "sourcils": {
+    "couleur": [
+      0.42,
+      0.3,
+      0.22
+    ]
+  },
+  "joues": {
+    "dy": 28,
+    "ecart": 52
+  },
+  "id": "bergerjeune",
+  "nom": "Un jeune berger",
+  "description": {
+    "id": "bergerjeune",
+    "nom": "Un jeune berger",
+    "type": "enfant",
+    "age": "jeune",
+    "cheveux": "cheveux bruns",
+    "coiffe": "aucune",
+    "vetement": "tunique verte",
+    "accessoire": "bâton"
+  },
+  "echelle": 0.78,
+  "cheveux": {
+    "style": "courts",
+    "couleur": [
+      0.42,
+      0.28,
+      0.2
+    ]
+  },
+  "generateur": 4,
+  "baton": true
+}

@@ -1,0 +1,75 @@
+{
+  "mouvement": {
+    "type": "bob",
+    "vitesse": 2.0,
+    "phase": 1,
+    "amplitude": 4
+  },
+  "ombre": 90,
+  "robe": {
+    "haut": 104,
+    "bas": 168,
+    "h": 165,
+    "couleur": [
+      0.93,
+      0.89,
+      0.82
+    ]
+  },
+  "bras": {
+    "ecart": 66
+  },
+  "mains_jointes_si": [
+    "priere"
+  ],
+  "tete": {
+    "y": -245,
+    "rx": 84,
+    "ry": 82
+  },
+  "yeux": {
+    "dy": 10,
+    "ecart": 30,
+    "graine": 1.9,
+    "fermes_si": [
+      "priere"
+    ]
+  },
+  "sourire": {
+    "dy": 48,
+    "w": 13
+  },
+  "joues": {
+    "dy": 32,
+    "ecart": 50
+  },
+  "id": "samaritaine",
+  "nom": "La Samaritaine",
+  "description": {
+    "id": "samaritaine",
+    "nom": "La Samaritaine",
+    "type": "femme",
+    "age": "jeune",
+    "cheveux": "cheveux noirs",
+    "coiffe": "voile orange",
+    "vetement": "robe beige",
+    "accessoire": "aucun"
+  },
+  "cheveux": {
+    "style": "frange",
+    "couleur": [
+      0.22,
+      0.17,
+      0.15
+    ]
+  },
+  "coiffe": {
+    "type": "voile",
+    "couleur": [
+      0.9,
+      0.62,
+      0.38
+    ]
+  },
+  "generateur": 4
+}

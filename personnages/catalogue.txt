@@ -1,0 +1,99 @@
+# Catalogue des personnages déjà dessinés (même format que les lignes PERSO du bloc).
+# Pour l'agrandir : ajouter une ligne, puis lancer  python3 reel/catalogue.py
+# Zacharie, Marie et Gabriel sont dessinés à la main (zacharie.json, marie.json, gabriel.json) et ne sont pas régénérés.
+# Une ligne « ## Titre » ouvre une rubrique de la galerie.
+
+## Ancien Testament
+PERSO: adam | Adam | homme | jeune | cheveux bruns | aucune | tunique beige | aucun
+PERSO: eve | Ève | femme | jeune | cheveux bruns longs | aucune | robe verte | aucun
+PERSO: noe | Noé | homme | âgé | barbe grise | aucune | tunique marron | bâton
+PERSO: abraham | Abraham | homme | âgé | barbe blanche | turban beige | robe ocre | bâton
+PERSO: sara | Sara | femme | âgé | cheveux gris | voile beige | robe crème | aucun
+PERSO: isaac | Isaac | homme | jeune | barbe brune | turban blanc | tunique bleu ciel | aucun
+PERSO: rebecca | Rébecca | femme | jeune | cheveux noirs | voile rose | robe crème | aucun
+PERSO: jacob | Jacob | homme | jeune | barbe noire | capuche marron | tunique beige | bâton
+PERSO: rachel | Rachel | femme | jeune | cheveux bruns | voile vert | robe crème | aucun
+PERSO: josephdegypte | Joseph (fils de Jacob) | homme | jeune | cheveux noirs | aucune | robe pourpre | aucun
+PERSO: moise | Moïse | homme | âgé | barbe blanche | capuche rouge | robe beige | bâton
+PERSO: aaron | Aaron | homme | âgé | barbe grise | turban blanc | robe bleu | aucun
+PERSO: myriam | Myriam | femme | jeune | cheveux noirs | foulard orange | robe crème | aucun
+PERSO: josue | Josué | homme | jeune | barbe brune | casque gris | tunique rouge | aucun
+PERSO: rahab | Rahab | femme | jeune | cheveux noirs longs | aucune | robe rouge | aucun
+PERSO: gedeon | Gédéon | homme | jeune | barbe brune | aucune | tunique ocre | aucun
+PERSO: samson | Samson | homme | jeune | cheveux noirs longs | aucune | tunique marron | aucun
+PERSO: ruth | Ruth | femme | jeune | cheveux châtains | foulard jaune | robe beige | aucun
+PERSO: naomi | Naomi | femme | âgé | cheveux gris | voile gris | robe beige | aucun
+PERSO: anne | Anne (mère de Samuel) | femme | jeune | cheveux bruns | voile bleu ciel | robe crème | aucun
+PERSO: samuel | Samuel | enfant | jeune | cheveux bruns | aucune | tunique blanche | aucun
+PERSO: saul | Saül | homme | jeune | barbe noire | couronne dorée | robe rouge | aucun
+PERSO: david | David | homme | jeune | cheveux roux bouclés | aucune | tunique ocre | harpe
+PERSO: goliath | Goliath | géant | jeune | barbe noire | casque gris | tunique marron | aucun
+PERSO: salomon | Salomon | homme | jeune | barbe noire | couronne dorée | robe pourpre | rouleau
+PERSO: elie | Élie | homme | âgé | barbe grise | capuche marron | tunique marron | bâton
+PERSO: elisee | Élisée | homme | jeune | chauve, barbe brune | aucune | tunique beige | bâton
+PERSO: esaie | Ésaïe | homme | âgé | barbe blanche | turban beige | robe bleu | rouleau
+PERSO: jeremie | Jérémie | homme | jeune | barbe brune | capuche grise | tunique beige | rouleau
+PERSO: esther | Esther | femme | jeune | cheveux noirs longs | couronne dorée | robe pourpre | aucun
+PERSO: daniel | Daniel | homme | jeune | cheveux noirs | turban blanc | robe bleu ciel | rouleau
+PERSO: jonas | Jonas | homme | jeune | barbe brune | aucune | tunique bleu | aucun
+PERSO: job | Job | homme | âgé | barbe grise | aucune | tunique grise | aucun
+PERSO: roi | Un roi | homme | âgé | barbe grise | couronne dorée | robe rouge | aucun
+PERSO: prophete | Un prophète | homme | âgé | barbe blanche | capuche marron | tunique beige | rouleau
+PERSO: pretre | Un prêtre | homme | âgé | barbe grise | turban blanc | robe blanche | aucun
+
+## Naissance de Jésus
+PERSO: elisabeth | Élisabeth | femme | âgé | cheveux gris | voile beige | robe crème | aucun
+PERSO: joseph | Joseph | homme | jeune | barbe brune | aucune | tunique marron | bâton
+PERSO: ange | Un ange | ange | jeune | cheveux bruns bouclés | auréole | robe blanche | ailes
+PERSO: berger | Un berger | homme | jeune | barbe brune | capuche marron | tunique ocre | bâton
+PERSO: bergerjeune | Un jeune berger | enfant | jeune | cheveux bruns | aucune | tunique verte | bâton
+PERSO: mage | Un mage | homme | âgé | barbe blanche | couronne dorée | robe bleu | coffret
+PERSO: mage2 | Un mage | homme | jeune | barbe noire | turban rouge | robe pourpre | coffret
+PERSO: mage3 | Un mage | homme | jeune | barbe brune | turban jaune | robe verte | coffret
+PERSO: simeon | Siméon | homme | âgé | barbe blanche | aucune | robe beige | aucun
+PERSO: anneprophetesse | Anne (la prophétesse) | femme | âgé | cheveux blancs | voile gris | robe beige | aucun
+PERSO: herode | Hérode | homme | âgé | barbe noire | couronne dorée | robe rouge | aucun
+PERSO: jeanbaptiste | Jean-Baptiste | homme | jeune | barbe brune | aucune | tunique marron | bâton
+
+## Disciples et apôtres
+PERSO: pierre | Pierre | homme | jeune | barbe grise | aucune | tunique bleu | aucun
+PERSO: andre | André | homme | jeune | barbe brune | aucune | tunique verte | aucun
+PERSO: jacques | Jacques | homme | jeune | barbe noire | aucune | tunique ocre | aucun
+PERSO: jean | Jean | homme | jeune | cheveux châtains | aucune | tunique rouge | aucun
+PERSO: matthieu | Matthieu | homme | jeune | barbe brune | turban beige | tunique verte | rouleau
+PERSO: thomas | Thomas | homme | jeune | barbe noire | aucune | tunique grise | aucun
+PERSO: judas | Judas | homme | jeune | barbe noire | capuche grise | tunique marron | aucun
+PERSO: paul | Paul | homme | âgé | chauve, barbe grise | aucune | tunique beige | rouleau
+PERSO: barnabe | Barnabé | homme | jeune | barbe brune | aucune | tunique ocre | aucun
+PERSO: timothee | Timothée | homme | jeune | cheveux bruns | aucune | tunique bleu ciel | rouleau
+PERSO: etienne | Étienne | homme | jeune | cheveux noirs | aucune | tunique blanche | aucun
+PERSO: disciple | Un disciple | homme | jeune | barbe brune | aucune | tunique beige | aucun
+
+## Rencontres avec Jésus
+PERSO: marthe | Marthe | femme | jeune | cheveux bruns | foulard rouge | robe ocre | aucun
+PERSO: mariedebethanie | Marie de Béthanie | femme | jeune | cheveux noirs longs | aucune | robe bleu ciel | aucun
+PERSO: lazare | Lazare | homme | jeune | barbe brune | aucune | tunique blanche | aucun
+PERSO: mariemadeleine | Marie de Magdala | femme | jeune | cheveux roux longs | aucune | robe verte | aucun
+PERSO: zachee | Zachée | homme | jeune | barbe noire | turban vert | robe pourpre | aucun
+PERSO: nicodeme | Nicodème | homme | âgé | barbe grise | turban blanc | robe bleu | rouleau
+PERSO: samaritaine | La Samaritaine | femme | jeune | cheveux noirs | voile orange | robe beige | aucun
+PERSO: centurion | Le centurion | homme | jeune | cheveux noirs | casque gris | tunique rouge | aucun
+PERSO: veuve | Une veuve | femme | âgé | cheveux gris | voile noir | robe grise | aucun
+PERSO: aveugle | Un aveugle | homme | âgé | barbe grise | capuche grise | tunique beige | bâton
+PERSO: enfant | Un enfant | enfant | jeune | cheveux bruns | aucune | tunique jaune | aucun
+PERSO: fille | Une fillette | fille | jeune | cheveux châtains longs | aucune | robe rose | aucun
+PERSO: pilate | Pilate | homme | âgé | cheveux gris | aucune | robe blanche | rouleau
+PERSO: soldat | Un soldat | homme | jeune | cheveux bruns | casque gris | tunique rouge | aucun
+PERSO: pharisien | Un pharisien | homme | âgé | barbe noire | turban bleu | robe blanche | rouleau
+
+## Paraboles
+PERSO: pere | Le père (fils prodigue) | homme | âgé | barbe blanche | turban beige | robe rouge | aucun
+PERSO: filsprodigue | Le fils prodigue | homme | jeune | cheveux bruns | aucune | tunique grise | aucun
+PERSO: grandfrere | Le fils aîné | homme | jeune | barbe brune | aucune | tunique ocre | aucun
+PERSO: bonsamaritain | Le bon Samaritain | homme | jeune | barbe noire | turban rouge | robe verte | aucun
+PERSO: semeur | Le semeur | homme | jeune | barbe brune | capuche beige | tunique marron | aucun
+PERSO: vierge | Une jeune fille (dix vierges) | femme | jeune | cheveux bruns | voile blanc | robe crème | lampe
+PERSO: marchand | Un marchand | homme | âgé | barbe grise | turban jaune | robe pourpre | coffret
+PERSO: femme | Une femme | femme | jeune | cheveux bruns | voile vert | robe crème | aucun
+PERSO: homme | Un homme | homme | jeune | barbe brune | aucune | tunique beige | aucun
+PERSO: vieillard | Un vieil homme | homme | âgé | barbe blanche | aucune | tunique beige | bâton

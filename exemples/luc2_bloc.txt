@@ -29,7 +29,7 @@ FR: Le Sauveur ne naît pas dans un palais. Marie le couche dans une crèche, pa
 EN: The Saviour is not born in a palace. Mary lays him in a manger, because there was no room for them in the inn.
 REF: Luc 2:7
 VOIX: Pas de palais, pas de place à l'hôtellerie… Le Roi du monde est couché dans une simple crèche.
-PERSOS: marie(priere), joseph
+PERSOS: marie(priere), joseph, aubergiste
 ---SLIDE---
 ETIQUETTE: LE CONTRASTE
 TITRE: Ils racontent. Elle médite.
@@ -55,8 +55,5 @@ REF: Luc 2:11
 VOIX: Aujourd'hui, il vous est né un Sauveur. Et toi… qu'est-ce que tu vas garder dans ton cœur cette semaine ?
 PERSOS: berger(joie), ange, marie(priere)
 ---PERSONNAGES---
-PERSO: berger | Berger | homme | jeune | barbe brune | capuche marron | tunique ocre | bâton
-PERSO: ange | Ange du Seigneur | ange | jeune | cheveux bruns bouclés | auréole | robe blanche | ailes
-PERSO: marie | Marie | femme | jeune | cheveux bruns | voile bleu | robe crème | aucun
-PERSO: joseph | Joseph | homme | jeune | barbe brune | capuche beige | tunique brune | bâton
+PERSO: aubergiste | L'aubergiste | homme | âgé | barbe grise | turban beige | robe ocre | aucun
 ===FIN===

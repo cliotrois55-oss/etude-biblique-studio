@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v9";
+const VERSION = "v10";
 const FICHIERS = [
   "./",
   "index.html",
@@ -23,6 +23,7 @@ const FICHIERS = [
   "personnages/gabriel.json",
   "personnages/marie.json",
   "personnages/zacharie.json",
+  "personnages/index.json",
   "fonts/DejaVuSerif.ttf",
   "fonts/DejaVuSerif-Bold.ttf",
   "fonts/DejaVuSerif-Italic.ttf",

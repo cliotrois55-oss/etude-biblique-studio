@@ -16,7 +16,7 @@ import cairo
 from dessin import (BROWN, GOLD, SKIN, VEIL, WHITE, arms, cheeks, ellipse, eyes,
                     fill_stroke, robe, shadow, smile)
 
-GENERATEUR = 2  # même version que public/js/reel/personnages.js
+GENERATEUR = 4  # même version que public/js/reel/personnages.js
 DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personnages")
 
 # Humeurs du bloc : neutre, doute, joie, priere, surprise
@@ -71,6 +71,58 @@ def p_baton(ctx, h):
     ctx.set_source_rgb(0.55, 0.40, 0.28); ctx.set_line_width(12); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
     ctx.move_to(118, 0); ctx.line_to(118, -h - 70); ctx.stroke()
     ctx.arc(100, -h - 70, 18, -math.pi, 0); ctx.stroke()
+
+
+# ---------- objets tenus (dessinés devant le corps, après les bras) ----------
+PARCHEMIN = (0.96, 0.92, 0.80)
+
+
+def p_rouleau(ctx, h):
+    """Rouleau de parchemin tenu devant la poitrine (prophètes, scribes, apôtres)."""
+    y = -h * 0.62
+    ctx.rectangle(-34, y - 12, 68, 24); fill_stroke(ctx, PARCHEMIN, BROWN, 3)
+    for dx in (-38, 38):
+        ellipse(ctx, dx, y, 9, 15); fill_stroke(ctx, (0.88, 0.80, 0.62), BROWN, 3)
+
+
+def p_harpe(ctx, h):
+    """Petite harpe (lyre) tenue sur le côté (David)."""
+    x0, y0 = -112, -h * 0.40
+    ctx.move_to(x0 - 24, y0 - 70); ctx.curve_to(x0 - 30, y0 + 10, x0 + 30, y0 + 10, x0 + 24, y0 - 70)
+    ctx.set_source_rgb(*GOLD); ctx.set_line_width(9); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.stroke()
+    ctx.move_to(x0 - 26, y0 - 66); ctx.line_to(x0 + 26, y0 - 66); ctx.stroke()
+    ctx.set_source_rgb(*BROWN); ctx.set_line_width(2)
+    for dx in (-12, 0, 12):
+        ctx.move_to(x0 + dx, y0 - 64); ctx.line_to(x0 + dx, y0 - 8); ctx.stroke()
+
+
+def p_lampe(ctx, h, t):
+    """Lampe à huile allumée, tenue dans la main droite (parabole des dix vierges)."""
+    x0, y0 = 92, -h * 0.30
+    ellipse(ctx, x0, y0, 26, 12); fill_stroke(ctx, (0.80, 0.52, 0.32), BROWN, 3)
+    fl = 1 + 0.08 * math.sin(t * 9)
+    ctx.move_to(x0 + 18, y0 - 8)
+    ctx.curve_to(x0 + 8, y0 - 26 * fl, x0 + 22, y0 - 40 * fl, x0 + 24, y0 - 46 * fl)
+    ctx.curve_to(x0 + 34, y0 - 30 * fl, x0 + 32, y0 - 16, x0 + 18, y0 - 8)
+    ctx.set_source_rgb(0.98, 0.75, 0.30); ctx.fill()
+
+
+def p_coffret(ctx, h):
+    """Coffret doré offert (mages)."""
+    y = -h * 0.62
+    ctx.rectangle(-30, y - 20, 60, 42); fill_stroke(ctx, GOLD, BROWN, 3)
+    ctx.set_source_rgb(0.78, 0.38, 0.34); ctx.rectangle(-5, y - 20, 10, 42); ctx.fill()
+    ctx.rectangle(-30, y - 2, 60, 8); ctx.fill()
+
+
+def p_casque(ctx, hy, couleur):
+    """Casque de soldat avec cimier rouge (soldats, centurion, Goliath)."""
+    ctx.move_to(-92, hy - 10)
+    ctx.curve_to(-96, hy - 140, 96, hy - 140, 92, hy - 10)
+    ctx.curve_to(60, hy - 40, -60, hy - 40, -92, hy - 10)
+    fill_stroke(ctx, couleur)
+    ctx.move_to(-30, hy - 108); ctx.curve_to(-20, hy - 170, 40, hy - 170, 48, hy - 104)
+    ctx.set_source_rgb(0.78, 0.30, 0.28); ctx.set_line_width(20); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.stroke()
 
 
 def p_boucles_arriere(ctx, hy, couleur):
@@ -208,6 +260,7 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
         arms(ctx, 0, 0, r["h"], spec["bras"]["ecart"], r["couleur"])
     if spec.get("baton"):
         p_baton(ctx, r["h"])
+
     if cv and cv["style"] == "boucles":
         p_boucles_arriere(ctx, hy, cv["couleur"])
     ellipse(ctx, 0, hy, tete["rx"], tete["ry"]); fill_stroke(ctx, SKIN)
@@ -226,6 +279,8 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
             p_turban(ctx, hy, coiffe["couleur"], coiffe.get("bande"))
         elif coiffe["type"] == "voile":
             p_voile_avant(ctx, hy, coiffe["couleur"])
+        elif coiffe["type"] == "casque":
+            p_casque(ctx, hy, coiffe["couleur"])
         elif coiffe["type"] == "couronne":
             p_couronne(ctx, hy, coiffe["couleur"])
     y_ = spec["yeux"]
@@ -243,6 +298,16 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
         smile(ctx, 0, hy + so["dy"], so["w"])
     j = spec["joues"]
     cheeks(ctx, 0, hy + j["dy"], j["ecart"])
+    # objets tenus : dessinés en dernier pour ne pas être cachés par la barbe
+    objet = spec.get("objet")
+    if objet == "rouleau":
+        p_rouleau(ctx, r["h"])
+    elif objet == "harpe":
+        p_harpe(ctx, r["h"])
+    elif objet == "lampe":
+        p_lampe(ctx, r["h"], t)
+    elif objet == "coffret":
+        p_coffret(ctx, r["h"])
     if spec.get("aureole"):
         p_aureole(ctx, hy, t)
     ctx.restore()
@@ -318,11 +383,14 @@ def depuis_description(p):
     """Construit un personnage à partir d'une ligne PERSO déjà lue (voir bloc.parse_perso)."""
     type_ = _norm(p.get("type"))
     enfant = type_ in ("enfant", "garcon", "fille", "bebe")
+    geant = type_ == "geant"
     spec = _base("ange" if type_ == "ange" else "femme" if type_ in ("femme", "fille") else "homme")
     spec["id"], spec["nom"] = p["id"], p.get("nom") or p["id"]
     spec["description"] = p
     if enfant:
         spec["echelle"] = 0.78
+    if geant:
+        spec["echelle"] = 1.22
         spec["robe"]["h"] = 150
     age = _norm(p.get("age"))
     cheveux = _norm(p.get("cheveux"))
@@ -352,6 +420,8 @@ def depuis_description(p):
         spec["coiffe"] = {"type": "voile", "couleur": _couleur(coiffe, COULEURS, VEIL)}
         if spec.get("cheveux", {}).get("style") == "longs":
             spec["cheveux"]["style"] = "frange"
+    elif "casque" in coiffe:
+        spec["coiffe"] = {"type": "casque", "couleur": _couleur(coiffe, COULEURS, (0.72, 0.72, 0.74))}
     elif "couronne" in coiffe:
         spec["coiffe"] = {"type": "couronne", "couleur": _couleur(coiffe, COULEURS, GOLD)}
     if "aureole" in tout:
@@ -359,6 +429,9 @@ def depuis_description(p):
     # la frange est faite pour dépasser d'un voile : sur une tête nue, ce sont des cheveux courts
     if spec.get("cheveux", {}).get("style") == "frange" and (not spec.get("coiffe") or spec["coiffe"]["type"] == "couronne"):
         spec["cheveux"]["style"] = "courts"
+    # un homme barbu sans coiffe a aussi des cheveux (de la couleur de sa barbe), sauf s'il est « chauve »
+    if spec.get("barbe") and not spec.get("cheveux") and (not spec.get("coiffe") or spec["coiffe"]["type"] == "couronne"):
+        spec["cheveux"] = {"style": "courts", "couleur": spec["barbe"]["couleur"]}
     if "chauve" in cheveux:
         spec.pop("cheveux", None)
     spec["generateur"] = GENERATEUR
@@ -371,6 +444,11 @@ def depuis_description(p):
         spec["ailes"] = {"couleur": WHITE, "contour": (0.86, 0.78, 0.62)}
     if "baton" in tout or "houlette" in tout:
         spec["baton"] = True
+    for mots, objet in ((("rouleau", "parchemin"), "rouleau"), (("harpe", "lyre"), "harpe"),
+                        (("lampe",), "lampe"), (("coffret", "cadeau", "offrande"), "coffret")):
+        if any(m in tout for m in mots):
+            spec["objet"] = objet
+            break
     return spec
 
 

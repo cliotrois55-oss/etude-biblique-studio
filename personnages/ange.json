@@ -1,0 +1,85 @@
+{
+  "mouvement": {
+    "type": "flotte",
+    "vitesse": 2.6,
+    "amplitude": 12
+  },
+  "ombre": 70,
+  "lueur": true,
+  "ailes": {
+    "couleur": [
+      1,
+      1,
+      1
+    ],
+    "contour": [
+      0.86,
+      0.78,
+      0.62
+    ]
+  },
+  "robe": {
+    "haut": 100,
+    "bas": 160,
+    "h": 160,
+    "couleur": [
+      0.99,
+      0.98,
+      0.95
+    ]
+  },
+  "ceinture": {
+    "type": "ligne",
+    "couleur": [
+      0.85,
+      0.68,
+      0.33
+    ],
+    "y": -12,
+    "demi": 76,
+    "epaisseur": 6
+  },
+  "bras": {
+    "ecart": 64
+  },
+  "tete": {
+    "y": -240,
+    "rx": 85,
+    "ry": 82
+  },
+  "yeux": {
+    "dy": 8,
+    "ecart": 30,
+    "fermes": true
+  },
+  "sourire": {
+    "dy": 46,
+    "w": 14
+  },
+  "joues": {
+    "dy": 30,
+    "ecart": 50
+  },
+  "id": "ange",
+  "nom": "Un ange",
+  "description": {
+    "id": "ange",
+    "nom": "Un ange",
+    "type": "ange",
+    "age": "jeune",
+    "cheveux": "cheveux bruns bouclés",
+    "coiffe": "auréole",
+    "vetement": "robe blanche",
+    "accessoire": "ailes"
+  },
+  "cheveux": {
+    "style": "boucles",
+    "couleur": [
+      0.42,
+      0.28,
+      0.2
+    ]
+  },
+  "aureole": true,
+  "generateur": 4
+}

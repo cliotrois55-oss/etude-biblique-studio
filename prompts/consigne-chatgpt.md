@@ -48,18 +48,27 @@ Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 
 ## Personnages
 
 - PERSOS (sur chaque slide) : 3 personnages maximum, séparés par des virgules, sous forme d'identifiants en minuscules sans accents ni espaces (ex. `zacharie`, `marie`, `gabriel`, `berger`). L'humeur se met entre parenthèses quand elle compte : `neutre`, `doute`, `joie`, `priere` ou `surprise` (ex. `zacharie(doute), gabriel`). Celui qui parle dans la VOIX est écrit en premier.
-- Identifiants déjà dessinés, à réutiliser tels quels : `zacharie` (Zacharie), `marie` (Marie, mère de Jésus), `gabriel` (l'ange Gabriel). Pour un ange sans nom, utilise `ange`.
-- Pour un groupe (des bergers, des disciples…), un seul personnage au singulier qui le représente (ex. `berger`).
+- Utilise en priorité les personnages déjà dessinés (liste ci-dessous), avec leur identifiant exact : inutile de les décrire. Pour un ange sans nom, `ange` ; pour un groupe (bergers, disciples, foule…), un seul personnage qui le représente (`berger`, `disciple`, `homme`, `femme`…).
 - Ne mets pas Jésus dans PERSOS : il n'a pas encore de dessin adapté.
-- Dans la partie `---PERSONNAGES---`, décris chaque personnage utilisé une seule fois, avec exactement 8 champs séparés par « | » :
+- Dans la partie `---PERSONNAGES---`, décris uniquement les personnages qui ne sont PAS dans la liste, chacun une seule fois, avec exactement 8 champs séparés par « | » (laisse la partie vide si tu n'utilises que des personnages de la liste) :
   `PERSO: identifiant | Nom | type | âge | cheveux | coiffe | vêtement | accessoire`
-  - type : `homme`, `femme`, `enfant` ou `ange`
+  - type : `homme`, `femme`, `enfant`, `ange` ou `géant`
   - âge : `jeune` ou `âgé`
-  - cheveux : `cheveux` + couleur (+ `bouclés` ou `longs` si besoin), OU `barbe` + couleur pour un homme barbu (ex. `cheveux bruns`, `cheveux blonds bouclés`, `barbe blanche`)
-  - coiffe : `turban`, `voile`, `capuche`, `foulard` ou `couronne` + couleur, `auréole`, ou `aucune`
+  - cheveux : `cheveux` + couleur (+ `bouclés` ou `longs` si besoin), OU `barbe` + couleur pour un homme barbu (ex. `cheveux bruns`, `cheveux blonds bouclés`, `barbe blanche`), ou `chauve, barbe` + couleur
+  - coiffe : `turban`, `voile`, `capuche`, `foulard`, `couronne` ou `casque` + couleur, `auréole`, ou `aucune`
   - vêtement : `robe` ou `tunique` + couleur
-  - accessoire : `ailes`, `bâton` ou `aucun`
+  - accessoire : `ailes`, `bâton`, `rouleau`, `harpe`, `lampe`, `coffret` ou `aucun`
   - couleurs possibles : blanc, beige, crème, bleu, bleu ciel, rouge, pourpre, vert, brun, marron, gris, noir, jaune, doré, rose, orange, ocre (cheveux : blancs, gris, bruns, châtains, noirs, blonds, roux)
+
+## Personnages déjà dessinés
+
+<!-- PERSONNAGES : liste mise à jour par reel/catalogue.py, ne pas modifier à la main -->
+- Ancien Testament : `aaron` (Aaron), `abraham` (Abraham), `adam` (Adam), `anne` (Anne (mère de Samuel)), `daniel` (Daniel), `david` (David), `esther` (Esther), `goliath` (Goliath), `gedeon` (Gédéon), `isaac` (Isaac), `jacob` (Jacob), `job` (Job), `jonas` (Jonas), `josephdegypte` (Joseph (fils de Jacob)), `josue` (Josué), `jeremie` (Jérémie), `moise` (Moïse), `myriam` (Myriam), `naomi` (Naomi), `noe` (Noé), `rachel` (Rachel), `rahab` (Rahab), `ruth` (Ruth), `rebecca` (Rébecca), `salomon` (Salomon), `samson` (Samson), `samuel` (Samuel), `sara` (Sara), `saul` (Saül), `prophete` (Un prophète), `pretre` (Un prêtre), `roi` (Un roi), `eve` (Ève), `elie` (Élie), `elisee` (Élisée), `esaie` (Ésaïe)
+- Naissance de Jésus : `anneprophetesse` (Anne (la prophétesse)), `gabriel` (Gabriel), `herode` (Hérode), `jeanbaptiste` (Jean-Baptiste), `joseph` (Joseph), `marie` (Marie), `simeon` (Siméon), `ange` (Un ange), `berger` (Un berger), `bergerjeune` (Un jeune berger), `mage` (Un mage), `mage2` (Un mage), `mage3` (Un mage), `zacharie` (Zacharie), `elisabeth` (Élisabeth)
+- Disciples et apôtres : `andre` (André), `barnabe` (Barnabé), `jacques` (Jacques), `jean` (Jean), `judas` (Judas), `matthieu` (Matthieu), `paul` (Paul), `pierre` (Pierre), `thomas` (Thomas), `timothee` (Timothée), `disciple` (Un disciple), `etienne` (Étienne)
+- Rencontres avec Jésus : `samaritaine` (La Samaritaine), `lazare` (Lazare), `centurion` (Le centurion), `mariedebethanie` (Marie de Béthanie), `mariemadeleine` (Marie de Magdala), `marthe` (Marthe), `nicodeme` (Nicodème), `pilate` (Pilate), `aveugle` (Un aveugle), `enfant` (Un enfant), `pharisien` (Un pharisien), `soldat` (Un soldat), `fille` (Une fillette), `veuve` (Une veuve), `zachee` (Zachée)
+- Paraboles : `bonsamaritain` (Le bon Samaritain), `grandfrere` (Le fils aîné), `filsprodigue` (Le fils prodigue), `pere` (Le père (fils prodigue)), `semeur` (Le semeur), `homme` (Un homme), `marchand` (Un marchand), `vieillard` (Un vieil homme), `femme` (Une femme), `vierge` (Une jeune fille (dix vierges))
+<!-- /PERSONNAGES -->
 
 ## Modèle exact du bloc (exemple sur Luc 2 : reprends la forme, pas le contenu)
 
@@ -95,7 +104,7 @@ FR: Le Sauveur ne naît pas dans un palais. Marie le couche dans une crèche, pa
 EN: The Saviour is not born in a palace. Mary lays him in a manger, because there was no room for them in the inn.
 REF: Luc 2:7
 VOIX: Pas de palais, pas de place à l'hôtellerie… Le Roi du monde est couché dans une simple crèche.
-PERSOS: marie(priere), joseph
+PERSOS: marie(priere), joseph, aubergiste
 ---SLIDE---
 ETIQUETTE: LE CONTRASTE
 TITRE: Ils racontent. Elle médite.
@@ -121,10 +130,7 @@ REF: Luc 2:11
 VOIX: Aujourd'hui, il vous est né un Sauveur. Et toi… qu'est-ce que tu vas garder dans ton cœur cette semaine ?
 PERSOS: berger(joie), ange, marie(priere)
 ---PERSONNAGES---
-PERSO: berger | Berger | homme | jeune | barbe brune | capuche marron | tunique ocre | bâton
-PERSO: ange | Ange du Seigneur | ange | jeune | cheveux bruns bouclés | auréole | robe blanche | ailes
-PERSO: marie | Marie | femme | jeune | cheveux bruns | voile bleu | robe crème | aucun
-PERSO: joseph | Joseph | homme | jeune | barbe brune | capuche beige | tunique brune | bâton
+PERSO: aubergiste | L'aubergiste | homme | âgé | barbe grise | turban beige | robe ocre | aucun
 ===FIN===
 ```
 
@@ -134,5 +140,5 @@ PERSO: joseph | Joseph | homme | jeune | barbe brune | capuche beige | tunique b
 - 6 slides, chaque clé présente, chaque valeur sur une ligne.
 - Aucun texte ne dépasse les longueurs maximales.
 - Le titre de la slide 6 est le verset, et la VOIX de la slide 6 finit par une question.
-- 3 personnages maximum par slide, tous décrits dans `---PERSONNAGES---`.
+- 3 personnages maximum par slide ; ceux qui ne sont pas dans la liste sont décrits dans `---PERSONNAGES---`.
 - La légende finit par `Voix : elevenlabs.io`.

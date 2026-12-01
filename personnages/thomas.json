@@ -1,0 +1,100 @@
+{
+  "mouvement": {
+    "type": "bob",
+    "vitesse": 2.2,
+    "amplitude": 4
+  },
+  "ombre": 95,
+  "robe": {
+    "haut": 110,
+    "bas": 175,
+    "h": 165,
+    "couleur": [
+      0.7,
+      0.68,
+      0.65
+    ]
+  },
+  "ceinture": {
+    "type": "bande",
+    "couleur": [
+      0.85,
+      0.68,
+      0.33
+    ],
+    "rect": [
+      -64,
+      -105,
+      128,
+      16
+    ]
+  },
+  "bras": {
+    "ecart": 70
+  },
+  "mains_jointes_si": [
+    "priere"
+  ],
+  "tete": {
+    "y": -250,
+    "rx": 92,
+    "ry": 88
+  },
+  "yeux": {
+    "dy": 5,
+    "ecart": 32,
+    "graine": 0.7,
+    "fermes_si": [
+      "priere"
+    ]
+  },
+  "sourcils": {
+    "couleur": [
+      0.176,
+      0.136,
+      0.12
+    ]
+  },
+  "joues": {
+    "dy": 28,
+    "ecart": 52
+  },
+  "id": "thomas",
+  "nom": "Thomas",
+  "description": {
+    "id": "thomas",
+    "nom": "Thomas",
+    "type": "homme",
+    "age": "jeune",
+    "cheveux": "barbe noire",
+    "coiffe": "aucune",
+    "vetement": "tunique grise",
+    "accessoire": "aucun"
+  },
+  "barbe": {
+    "couleur": [
+      0.22,
+      0.17,
+      0.15
+    ],
+    "contour": [
+      0.36,
+      0.25,
+      0.2
+    ],
+    "moustache": [
+      0.2156,
+      0.1666,
+      0.147
+    ]
+  },
+  "cheveux": {
+    "style": "courts",
+    "couleur": [
+      0.22,
+      0.17,
+      0.15
+    ]
+  },
+  "generateur": 4
+}

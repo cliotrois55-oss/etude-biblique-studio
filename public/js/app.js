@@ -3,7 +3,8 @@ import { chargerPolices, slideCanvas } from "./slide.js";
 import { creerZip } from "./zip.js";
 import { creerReel, creerReelVerset } from "./reel/reel.js";
 import { storyCouverture, storySondage, fondEcran } from "./formats.js";
-import { obtenir } from "./reel/personnages.js";
+import { obtenir, dessiner as dessinerPerso } from "./reel/personnages.js";
+import { Cairo } from "./reel/cairo.js";
 import { listeVoix, VoixError } from "./reel/audio.js";
 import { diagnostic } from "./reel/video.js";
 
@@ -145,7 +146,7 @@ $("btn-consigne").addEventListener("click", async () => {
   for (const u of ["consigne-chatgpt.md", "../prompts/consigne-chatgpt.md"]) {
     try { const r = await fetch(u); if (r.ok) { texte = await r.text(); break; } } catch {}
   }
-  texte = texte.replace(/^#.*\n+/, "").trim();
+  texte = texte.replace(/^#.*\n+/, "").replace(/^<!--.*-->\n/gm, "").trim();
   if (!texte) { afficherErreur("La consigne n'a pas pu être chargée. Vérifie ta connexion internet."); return; }
   try {
     await navigator.clipboard.writeText(texte);
@@ -406,6 +407,45 @@ async function rendreFormats() {
   formats = nouveaux;
 }
 $("btn-formats").addEventListener("click", () => formats.length && enregistrer(formats));
+
+// ---------- galerie des personnages déjà dessinés ----------
+let galerieFaite = false;
+$("btn-galerie").addEventListener("click", async () => {
+  $("galerie").showModal();
+  if (galerieFaite) return;
+  const grille = $("galerie-grille");
+  grille.textContent = "Chargement…";
+  let index = null;
+  for (const u of ["personnages/index.json", "../personnages/index.json"]) {
+    try { const r = await fetch(u); if (r.ok) { index = await r.json(); break; } } catch {}
+  }
+  if (!index) { grille.textContent = "La liste n'a pas pu être chargée. Vérifie ta connexion internet."; return; }
+  grille.textContent = "";
+  let rubrique = "";
+  for (const e of index) {
+    if (e.rubrique !== rubrique) {
+      rubrique = e.rubrique;
+      const h = document.createElement("h3"); h.textContent = rubrique; grille.append(h);
+    }
+    const { spec } = await obtenir({ id: e.id, nom: e.nom });
+    const cv = Object.assign(document.createElement("canvas"), { width: 200, height: 250 });
+    const ctx = new Cairo(cv);
+    ctx.set_source_rgb(0.969, 0.953, 0.933); ctx.paint();
+    dessinerPerso(ctx, spec, 100, 236, 0.5, 1.0);
+    const b = document.createElement("button");
+    b.type = "button";
+    const nom = document.createElement("span"); nom.textContent = e.nom;
+    const id = document.createElement("small"); id.textContent = e.id;
+    b.append(cv, nom, id);
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(e.id); $("galerie-message").textContent = `« ${e.id} » copié ✓`; }
+      catch { $("galerie-message").textContent = `Identifiant : ${e.id}`; }
+    });
+    grille.append(b);
+  }
+  galerieFaite = true;
+});
+$("galerie-fermer").addEventListener("click", () => $("galerie").close());
 
 // Reprend le dernier carrousel si on rouvre l'appli.
 try {

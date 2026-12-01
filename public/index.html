@@ -85,11 +85,20 @@
       <summary>⚙️ Réglages</summary>
       <label for="arobase">Ton @ Instagram (affiché en petit sur chaque image)</label>
       <input id="arobase" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ton_compte">
+      <button id="btn-galerie" class="btn" type="button">👥 Voir les personnages déjà dessinés</button>
     </details>
   </section>
 
   <button id="btn-recommencer" class="btn discret" type="button" hidden>Recommencer avec un autre texte</button>
 </main>
+
+<dialog id="galerie">
+  <h2>Personnages déjà dessinés</h2>
+  <p class="aide gauche">ChatGPT les connaît grâce à la consigne. Touche un personnage pour copier son identifiant.</p>
+  <p id="galerie-message" class="message" role="status"></p>
+  <div id="galerie-grille"></div>
+  <button id="galerie-fermer" class="btn discret" type="button">Fermer</button>
+</dialog>
 
 <dialog id="editeur">
   <form method="dialog">
