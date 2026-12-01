@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test — moteur Reel JavaScript comparé au moteur Python</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; background: #eee; }
+  .row { display: flex; gap: 8px; margin-bottom: 16px; align-items: flex-start; }
+  canvas, img { width: 260px; border: 1px solid #ccc; background: #fff; }
+  #bilan { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<p>Avant : <code>python3 reel/reel.py exemples/luc1_bloc.txt --apercu 1@6 2@2 2@9 3@8 4@6 5@4 5@9</code> (images dans reel/out/).</p>
+<div id="bilan">Calcul…</div>
+<div id="out"></div>
+<script type="module">
+import { parseBloc } from "../public/js/bloc.js";
+import { chargerPolices } from "../public/js/slide.js";
+import { Cairo } from "../public/js/reel/cairo.js";
+import { W, H } from "../public/js/reel/dessin.js";
+import { obtenir } from "../public/js/reel/personnages.js";
+import { plan, slidesGardees, image } from "../public/js/reel/scenes.js";
+
+const IMAGES = [[1, 6], [2, 2], [2, 9], [3, 8], [4, 6], [5, 4], [5, 9]];
+const SEUIL = 6; // écart moyen toléré (Cairo et le navigateur lissent les bords différemment)
+
+async function duree(url) {
+  const buf = await (await fetch(url)).arrayBuffer();
+  const ac = new OfflineAudioContext(1, 1, 48000);
+  return (await ac.decodeAudioData(buf)).duration;
+}
+function charger(url) {
+  return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url + "?" + Date.now(); });
+}
+
+await chargerPolices("../public/fonts/");
+const etude = parseBloc(await (await fetch("../exemples/luc1_bloc.txt")).text());
+const specs = {};
+for (const p of etude.personnages) specs[p.id] = (await obtenir(p)).spec;
+let k = 0; const durees = [];
+for (const s of slidesGardees(etude)) durees.push((s.voix || "").trim() ? await duree(`../exemples/luc1_voix_${++k}.mp3`) : null);
+const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
+const { scenes, total } = plan(etude, specs, durees, mesure);
+const res = [];
+const out = document.getElementById("out");
+for (const [i, t] of IMAGES) {
+  const cv = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const t0 = performance.now();
+  image(new Cairo(cv), scenes, i - 1, t);
+  const ms = performance.now() - t0;
+  const ref = await charger(`../reel/out/apercu_${i}_${t}.png`);
+  const c2 = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const x2 = c2.getContext("2d"); x2.drawImage(ref, 0, 0);
+  const a = x2.getImageData(0, 0, W, H).data, b = cv.getContext("2d").getImageData(0, 0, W, H).data;
+  let tot = 0;
+  for (let p = 0; p < a.length; p += 4) tot += (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2])) / 3;
+  const moy = tot / (W * H);
+  res.push(moy);
+  const row = document.createElement("div"); row.className = "row";
+  const info = document.createElement("pre");
+  info.textContent = `scène ${i} à ${t} s\nécart moyen ${moy.toFixed(2)} ${moy <= SEUIL ? "OK" : "TROP DIFFÉRENT"}\nimage dessinée en ${ms.toFixed(0)} ms`;
+  ref.title = "Python"; cv.title = "JavaScript";
+  row.append(ref, cv, info); out.append(row);
+}
+const ok = res.every((m) => m <= SEUIL);
+document.getElementById("bilan").textContent =
+  `${ok ? "✅ RÉUSSI" : "❌ ÉCHEC"} — durées ${scenes.map((s) => s.duree.toFixed(1)).join(" · ")} (total ${total.toFixed(1)} s) — écarts ${res.map((m) => m.toFixed(2)).join(" · ")}`;
+window.resultat = { ok, res, durees: scenes.map((s) => s.duree) };
+</script>
+</body>
+</html>

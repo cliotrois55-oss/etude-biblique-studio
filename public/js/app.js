@@ -1,6 +1,8 @@
 import { parseBloc, BlocError } from "./bloc.js";
 import { chargerPolices, slideCanvas } from "./slide.js";
 import { creerZip } from "./zip.js";
+import { creerReel } from "./reel/reel.js";
+import { listeVoix, VoixError } from "./reel/audio.js";
 
 const $ = (id) => document.getElementById(id);
 const MEMOIRE = "etude-biblique:dernier-bloc";
@@ -65,6 +67,9 @@ async function creer(texte) {
   try { localStorage.setItem(MEMOIRE, texte); } catch {}
   $("titre-resultat").textContent = `Ton carrousel ${etude.livre ? "· " + etude.livre : ""} (${n} slides)`;
   $("etape-resultat").hidden = false;
+  $("etape-reel").hidden = false;
+  $("btn-recommencer").hidden = false;
+  reinitialiserReel();
   $("etape-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -130,9 +135,122 @@ $("btn-enregistrer").addEventListener("click", () => etat && enregistrer(etat.fi
 $("btn-legende").addEventListener("click", () => etat && copierLegende());
 $("btn-recommencer").addEventListener("click", () => {
   $("etape-resultat").hidden = true;
+  $("etape-reel").hidden = true;
+  $("btn-recommencer").hidden = true;
   $("bloc").value = "";
   afficherErreur("");
   window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// ---------- Reel ----------
+const CLE = "etude-biblique:cle-elevenlabs";
+const VOIX = "etude-biblique:voix";
+let reel = null; // { blob, nom, url }
+const lire = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+function texte(id, msg) { const e = $(id); e.textContent = msg || ""; e.hidden = !msg; }
+
+function reinitialiserReel() {
+  if (reel) URL.revokeObjectURL(reel.url);
+  reel = null;
+  $("reel-resultat").hidden = true;
+  $("reel-progres").hidden = true;
+  texte("reel-erreur", "");
+  $("btn-reel").hidden = false;
+  $("btn-reel").disabled = false;
+}
+
+function remplirVoix(voix, choisie) {
+  const sel = $("voix");
+  sel.innerHTML = "";
+  for (const v of voix) {
+    const o = document.createElement("option");
+    o.value = v.id;
+    o.textContent = v.nom + (v.payante ? " — forfait payant" : "");
+    sel.append(o);
+  }
+  const defaut = voix.find((v) => v.id === choisie) || voix.find((v) => !v.payante) || voix[0];
+  if (defaut) { sel.value = defaut.id; ecrire(VOIX, defaut.id); }
+  sel.hidden = $("voix-label").hidden = false;
+  return defaut;
+}
+
+async function verifierCle() {
+  const cle = $("cle").value.trim();
+  if (!cle) { texte("reglages-message", "Colle d'abord ta clé ElevenLabs."); return null; }
+  ecrire(CLE, cle);
+  texte("reglages-message", "Vérification…");
+  try {
+    const v = remplirVoix(await listeVoix(cle), lire(VOIX));
+    texte("reglages-message", v ? `Clé valide ✓ Voix choisie : ${v.nom}` : "Clé valide, mais aucune voix dans ton compte ElevenLabs.");
+    return v;
+  } catch (e) {
+    texte("reglages-message", e instanceof VoixError ? e.message : "Vérification impossible. Réessaie.");
+    return null;
+  }
+}
+
+$("cle").value = lire(CLE);
+$("btn-voix").addEventListener("click", verifierCle);
+$("voix").addEventListener("change", () => ecrire(VOIX, $("voix").value));
+
+$("btn-reel").addEventListener("click", async () => {
+  if (!etat) return;
+  texte("reel-erreur", "");
+  const cle = lire(CLE);
+  if (!cle) {
+    $("reglages").open = true;
+    $("cle").focus();
+    texte("reel-erreur", "Pour les voix, ajoute d'abord ta clé ElevenLabs dans « Réglages des voix » ci-dessous.");
+    return;
+  }
+  let voiceId = lire(VOIX);
+  if (!voiceId) { const v = await verifierCle(); if (!v) { $("reglages").open = true; return; } voiceId = v.id; }
+
+  $("btn-reel").disabled = true;
+  $("reel-progres").hidden = false;
+  const avertissements = [];
+  let verrou = null;
+  try { verrou = await navigator.wakeLock?.request("screen"); } catch {}
+  try {
+    const r = await creerReel(etat.etude, { cle, voiceId }, (t, f) => {
+      $("reel-etape").textContent = t;
+      $("reel-barre").style.width = `${Math.round((f || 0) * 100)}%`;
+    }, (m) => avertissements.push(m));
+    const ext = r.blob.type.includes("mp4") ? "mp4" : "webm";
+    const nom = `${new Date().toISOString().slice(0, 10)}_${slug(etat.etude.livre)}.${ext}`;
+    reel = { blob: r.blob, nom, url: URL.createObjectURL(r.blob) };
+    $("reel-video").src = reel.url;
+    $("reel-video").addEventListener("loadedmetadata", () => { $("reel-video").currentTime = 2; }, { once: true });
+    $("reel-progres").hidden = true;
+    $("btn-reel").hidden = true;
+    $("reel-resultat").hidden = false;
+    const notes = [`Reel prêt ✓ (${Math.round(r.total)} s)`];
+    if (r.nouveaux.length) notes.push(`Nouveau personnage dessiné : ${r.nouveaux.join(", ")}.`);
+    notes.push(...avertissements);
+    texte("reel-message", notes.join(" "));
+    $("reel-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    console.error(e);
+    $("reel-progres").hidden = true;
+    $("btn-reel").disabled = false;
+    texte("reel-erreur", e instanceof VoixError ? e.message
+      : `La vidéo n'a pas pu être fabriquée. Réessaie ; si ça recommence, envoie ce message à la personne qui s'occupe de l'appli : ${e.message || e}`);
+  } finally {
+    try { await verrou?.release(); } catch {}
+  }
+});
+
+$("btn-reel-enregistrer").addEventListener("click", async () => {
+  if (!reel) return;
+  const fichier = new File([reel.blob], reel.nom, { type: reel.blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    try { await navigator.share({ files: [fichier] }); texte("reel-message", "C'est fait ✓"); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  telecharger(reel.blob, reel.nom);
+  texte("reel-message", "Vidéo téléchargée ✓");
 });
 
 // Reprend le dernier carrousel si on rouvre l'appli.

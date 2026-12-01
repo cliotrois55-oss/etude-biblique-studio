@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v1";
+const VERSION = "v2";
 const FICHIERS = [
   "./",
   "index.html",
@@ -9,6 +9,17 @@ const FICHIERS = [
   "js/bloc.js",
   "js/slide.js",
   "js/zip.js",
+  "js/reel/audio.js",
+  "js/reel/cairo.js",
+  "js/reel/dessin.js",
+  "js/reel/personnages.js",
+  "js/reel/reel.js",
+  "js/reel/scenes.js",
+  "js/reel/video.js",
+  "js/vendor/mp4-muxer.mjs",
+  "personnages/gabriel.json",
+  "personnages/marie.json",
+  "personnages/zacharie.json",
   "fonts/DejaVuSerif.ttf",
   "fonts/DejaVuSerif-Bold.ttf",
   "fonts/DejaVuSerif-Italic.ttf",
@@ -18,7 +29,10 @@ const FICHIERS = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
+  // un fichier manquant (ex. personnages en local) ne doit pas empêcher l'installation
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => Promise.all(FICHIERS.map((f) => c.add(f).catch(() => {}))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -30,8 +44,9 @@ self.addEventListener("activate", (e) => {
 });
 
 // Réseau d'abord (pour recevoir les mises à jour), cache si pas de connexion.
+// Les appels à ElevenLabs ne passent pas par le cache.
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((r) => {

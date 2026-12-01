@@ -1,0 +1,116 @@
+// Voix ElevenLabs, mixage aux bons moments et volume normalisé à −16 LUFS (ITU-R BS.1770).
+
+export const TAUX = 48000;
+export const LUFS = -16;
+const CRETE_MAX = Math.pow(10, -1.5 / 20); // −1,5 dBFS
+
+export class VoixError extends Error {}
+
+async function erreurElevenLabs(r) {
+  let detail = {};
+  try { detail = (await r.json()).detail || {}; } catch {}
+  const code = detail.code || detail.status || "";
+  if (r.status === 401) return new VoixError("La clé ElevenLabs n'est pas bonne. Vérifie-la dans « Réglages des voix ».");
+  if (code === "paid_plan_required" || r.status === 402)
+    return new VoixError("Cette voix n'est utilisable qu'avec un forfait payant. Choisis une de tes propres voix dans « Réglages des voix ».");
+  if (code === "quota_exceeded" || /quota|credit/i.test(detail.message || ""))
+    return new VoixError("Il n'y a plus assez de crédits ElevenLabs ce mois-ci pour générer les voix.");
+  if (r.status === 429) return new VoixError("ElevenLabs est occupé. Réessaie dans une minute.");
+  return new VoixError(`ElevenLabs a refusé la demande (${r.status}). Réessaie plus tard.`);
+}
+
+// Voix du compte, pour le choix dans les réglages.
+export async function listeVoix(cle) {
+  let r;
+  try { r = await fetch("https://api.elevenlabs.io/v1/voices", { headers: { "xi-api-key": cle } }); }
+  catch { throw new VoixError("Pas de connexion internet : impossible de joindre ElevenLabs."); }
+  if (!r.ok) throw await erreurElevenLabs(r);
+  const { voices } = await r.json();
+  const ordre = { generated: 0, cloned: 1, premade: 2, professional: 3 };
+  return voices
+    .map((v) => ({ id: v.voice_id, nom: v.name, categorie: v.category, payante: v.category === "professional" }))
+    .sort((a, b) => (ordre[a.categorie] ?? 9) - (ordre[b.categorie] ?? 9) || a.nom.localeCompare(b.nom));
+}
+
+export async function genererVoix(texte, cle, voiceId) {
+  let r;
+  try {
+    r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
+      method: "POST",
+      headers: { "xi-api-key": cle, "Content-Type": "application/json", Accept: "audio/mpeg" },
+      body: JSON.stringify({ text: texte, model_id: "eleven_multilingual_v2" }),
+    });
+  } catch { throw new VoixError("Pas de connexion internet : impossible de générer les voix."); }
+  if (!r.ok) throw await erreurElevenLabs(r);
+  return r.arrayBuffer();
+}
+
+export async function decoder(octets) {
+  const ac = new OfflineAudioContext(2, 1, TAUX);
+  return ac.decodeAudioData(octets.slice(0));
+}
+
+// pistes : [{ buffer: AudioBuffer, debut: secondes }]
+export async function mixer(pistes, total) {
+  const n = Math.ceil(total * TAUX);
+  const ac = new OfflineAudioContext(2, n, TAUX);
+  for (const p of pistes) {
+    const src = ac.createBufferSource();
+    src.buffer = p.buffer;
+    src.connect(ac.destination);
+    src.start(p.debut);
+  }
+  return ac.startRendering();
+}
+
+// ---------- sonie intégrée (BS.1770-4, filtres K à 48 kHz) ----------
+function biquad(x, b, a) {
+  const y = new Float64Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = b[0] * x[i] + b[1] * x1 + b[2] * x2 - a[1] * y1 - a[2] * y2;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
+  }
+  return y;
+}
+
+export function sonie(buffer) {
+  const B1 = [1.53512485958697, -2.69169618940638, 1.19839281085285], A1 = [1, -1.69065929318241, 0.73248077421585];
+  const B2 = [1, -2, 1], A2 = [1, -1.99004745483398, 0.99007225036621];
+  const canaux = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) canaux.push(biquad(biquad(buffer.getChannelData(c), B1, A1), B2, A2));
+  const bloc = Math.round(0.4 * buffer.sampleRate), pas = Math.round(0.1 * buffer.sampleRate);
+  const z = [];
+  for (let d = 0; d + bloc <= buffer.length; d += pas) {
+    let s = 0;
+    for (const ch of canaux) { let m = 0; for (let i = d; i < d + bloc; i++) m += ch[i] * ch[i]; s += m / bloc; }
+    z.push(s);
+  }
+  const L = (v) => -0.691 + 10 * Math.log10(v);
+  const abs = z.filter((v) => L(v) > -70);
+  if (!abs.length) return -Infinity;
+  const moy = abs.reduce((s, v) => s + v, 0) / abs.length;
+  const rel = abs.filter((v) => L(v) > L(moy) - 10);
+  return L(rel.reduce((s, v) => s + v, 0) / rel.length);
+}
+
+// Ramène le mixage à −16 LUFS sans dépasser −1,5 dBFS en crête.
+export function normaliser(buffer) {
+  const avant = sonie(buffer);
+  if (!isFinite(avant)) return { buffer, lufs: avant };
+  const gain = Math.pow(10, (LUFS - avant) / 20);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const d = buffer.getChannelData(c);
+    for (let i = 0; i < d.length; i++) {
+      let v = d[i] * gain;
+      // limiteur doux au-dessus du seuil : la voix garde son volume, seules les crêtes sont arrondies
+      const a = Math.abs(v);
+      if (a > CRETE_MAX * 0.9) {
+        const s = CRETE_MAX * 0.9, reste = CRETE_MAX - s;
+        v = Math.sign(v) * (s + reste * Math.tanh((a - s) / reste));
+      }
+      d[i] = v;
+    }
+  }
+  return { buffer, lufs: sonie(buffer) };
+}

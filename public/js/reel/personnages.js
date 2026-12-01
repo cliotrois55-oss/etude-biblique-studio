@@ -1,0 +1,320 @@
+// Personnages chibi à pièces — transcription de reel/personnages.py (garder les deux identiques).
+import {
+  BROWN, GOLD, SKIN, VEIL, WHITE, arms, cheeks, ellipse, eyes, fill_stroke, robe, shadow, smile,
+} from "./dessin.js";
+
+const PI = Math.PI;
+
+// ---------- pièces ----------
+function p_lueur(ctx, glow = 1.0) {
+  ctx.set_source(ctx.radial_gradient(0, -200, 20, 0, -200, 330,
+    [[0, 1, 0.93, 0.70, 0.55 * glow], [1, 1, 0.93, 0.70, 0]]));
+  ctx.arc(0, -200, 330, 0, 2 * PI); ctx.fill();
+}
+
+function p_ailes(ctx, t, couleur, contour) {
+  const flap = Math.sin(t * 5) * 0.12;
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.translate(side * 50, -130); ctx.rotate(side * (0.55 + flap));
+    ctx.move_to(0, 0);
+    ctx.curve_to(side * 40, -120, side * 150, -110, side * 140, -20);
+    ctx.curve_to(side * 130, 20, side * 110, 30, side * 95, 25);
+    ctx.curve_to(side * 90, 55, side * 60, 60, side * 50, 45);
+    ctx.curve_to(side * 40, 70, side * 15, 60, 0, 0);
+    fill_stroke(ctx, couleur, contour, 4);
+    ctx.restore();
+  }
+}
+
+function p_voile_arriere(ctx, hy, couleur) {
+  ctx.move_to(-105, hy - 10);
+  ctx.curve_to(-110, hy - 140, 110, hy - 140, 105, hy - 10);
+  ctx.curve_to(115, hy + 120, 120, -40, 95, -60);
+  ctx.line_to(-95, -60);
+  ctx.curve_to(-120, -40, -115, hy + 120, -105, hy - 10);
+  fill_stroke(ctx, couleur);
+}
+
+function p_ceinture(ctx, c) {
+  ctx.set_source_rgb(...c.couleur);
+  if (c.type === "bande") { ctx.rectangle(...c.rect); ctx.fill(); }
+  else {
+    ctx.set_line_width(c.epaisseur);
+    ctx.move_to(-c.demi, c.y); ctx.line_to(c.demi, c.y); ctx.stroke();
+  }
+}
+
+function p_mains_jointes(ctx) {
+  ctx.save(); ctx.translate(0, -112); ellipse(ctx, 0, 0, 26, 34);
+  fill_stroke(ctx, SKIN); ctx.restore();
+}
+
+function p_baton(ctx, h) {
+  ctx.set_source_rgb(0.55, 0.40, 0.28); ctx.set_line_width(12); ctx.set_line_cap("round");
+  ctx.move_to(118, 0); ctx.line_to(118, -h - 70); ctx.stroke();
+  ctx.arc(100, -h - 70, 18, -PI, 0); ctx.stroke();
+}
+
+function p_boucles_arriere(ctx, hy, couleur) {
+  ctx.set_source_rgb(...couleur);
+  for (const [cx, cy, r] of [[-70, -30, 32], [70, -30, 32], [-50, -70, 36], [50, -70, 36], [0, -85, 40], [-80, 5, 26], [80, 5, 26]]) {
+    ctx.arc(cx, hy + cy, r, 0, 2 * PI); ctx.fill();
+  }
+}
+
+function p_boucles_avant(ctx, hy, couleur) {
+  ctx.set_source_rgb(...couleur);
+  ellipse(ctx, -25, hy - 62, 45, 26); ctx.fill(); ellipse(ctx, 28, hy - 60, 42, 24); ctx.fill();
+}
+
+function p_cheveux_longs_arriere(ctx, hy, couleur) {
+  ctx.move_to(-88, hy - 10);
+  ctx.curve_to(-100, hy - 110, 100, hy - 110, 88, hy - 10);
+  ctx.curve_to(100, hy + 70, 95, hy + 120, 70, hy + 130);
+  ctx.line_to(-70, hy + 130);
+  ctx.curve_to(-95, hy + 120, -100, hy + 70, -88, hy - 10);
+  fill_stroke(ctx, couleur);
+}
+
+function p_frange(ctx, hy, couleur) {
+  ctx.set_source_rgb(...couleur);
+  ctx.move_to(-78, hy - 10); ctx.curve_to(-70, hy - 80, 70, hy - 80, 78, hy - 10);
+  ctx.curve_to(40, hy - 50, -40, hy - 50, -78, hy - 10); ctx.fill();
+}
+
+function p_barbe(ctx, hy, couleur, contour) {
+  ctx.move_to(-78, hy + 5);
+  ctx.curve_to(-85, hy + 120, -30, hy + 160, 0, hy + 165);
+  ctx.curve_to(30, hy + 160, 85, hy + 120, 78, hy + 5);
+  ctx.curve_to(50, hy + 50, -50, hy + 50, -78, hy + 5);
+  fill_stroke(ctx, couleur, contour, 3);
+}
+
+function p_moustache(ctx, hy, couleur) {
+  ctx.set_source_rgb(...couleur);
+  ellipse(ctx, -20, hy + 42, 26, 12); ctx.fill(); ellipse(ctx, 20, hy + 42, 26, 12); ctx.fill();
+}
+
+function p_turban(ctx, hy, couleur, bande) {
+  ctx.move_to(-88, hy - 30);
+  ctx.curve_to(-95, hy - 135, 95, hy - 135, 88, hy - 30);
+  ctx.curve_to(40, hy - 50, -40, hy - 50, -88, hy - 30);
+  fill_stroke(ctx, couleur);
+  if (bande) {
+    ctx.set_source_rgb(...bande); ctx.set_line_width(10);
+    ctx.move_to(-84, hy - 52); ctx.curve_to(-30, hy - 70, 30, hy - 70, 84, hy - 52); ctx.stroke();
+  }
+}
+
+function p_voile_avant(ctx, hy, couleur) {
+  ctx.set_source_rgb(...couleur);
+  ctx.move_to(-96, hy + 10); ctx.curve_to(-100, hy - 120, 100, hy - 120, 96, hy + 10);
+  ctx.curve_to(90, hy - 70, -90, hy - 70, -96, hy + 10); ctx.fill_preserve();
+  ctx.set_source_rgb(...BROWN); ctx.set_line_width(4); ctx.stroke();
+}
+
+function p_couronne(ctx, hy, couleur) {
+  const y0 = hy - 62;
+  ctx.move_to(-62, y0);
+  let i = 0;
+  for (let x = -62; x < 63; x += 31, i++) ctx.line_to(x, y0 - (i % 2 === 0 ? 48 : 22));
+  ctx.line_to(62, y0); ctx.close_path();
+  fill_stroke(ctx, couleur, BROWN, 4);
+}
+
+function p_sourcils(ctx, hy, couleur, lift) {
+  ctx.set_source_rgb(...couleur); ctx.set_line_width(7); ctx.set_line_cap("round");
+  ctx.move_to(-48, hy - 22 - lift * 0.3); ctx.line_to(-18, hy - 26 - lift); ctx.stroke();
+  ctx.move_to(48, hy - 22 - lift * 0.3); ctx.line_to(18, hy - 26 - lift); ctx.stroke();
+}
+
+function p_bouche_o(ctx, x, y) {
+  ctx.set_source_rgb(...BROWN); ellipse(ctx, x, y, 9, 12); ctx.fill();
+}
+
+function p_aureole(ctx, hy, t) {
+  ctx.set_source_rgb(...GOLD); ctx.set_line_width(10);
+  ellipse(ctx, 0, hy - 125 + Math.sin(t * 3) * 4, 60, 16); ctx.stroke();
+}
+
+// ---------- assemblage ----------
+export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0) {
+  const mv = spec.mouvement;
+  s = s * (spec.echelle ?? 1.0);
+  const osc = Math.sin(t * mv.vitesse + (mv.phase || 0)) * mv.amplitude;
+  if (mv.type === "flotte") {
+    shadow(ctx, x, y + 40 * s, spec.ombre * s);
+    ctx.save(); ctx.translate(x, y + osc - 30 * s); ctx.scale(s, s);
+  } else {
+    shadow(ctx, x, y, spec.ombre * s);
+    ctx.save(); ctx.translate(x, y + osc); ctx.scale(s, s);
+  }
+  const tete = spec.tete, hy = tete.y;
+  const yeux_fermes = spec.yeux.fermes || (spec.yeux.fermes_si || []).includes(humeur);
+
+  if (spec.lueur && glow > 0) p_lueur(ctx, glow);
+  if (spec.ailes) p_ailes(ctx, t, spec.ailes.couleur, spec.ailes.contour);
+  const cv = spec.cheveux;
+  if (cv && cv.style === "longs") p_cheveux_longs_arriere(ctx, hy, cv.couleur);
+  const coiffe = spec.coiffe;
+  if (coiffe && coiffe.type === "voile") p_voile_arriere(ctx, hy, coiffe.couleur);
+  const r = spec.robe;
+  robe(ctx, 0, 0, r.haut, r.bas, r.h, r.couleur);
+  if (spec.ceinture) p_ceinture(ctx, spec.ceinture);
+  if ((spec.mains_jointes_si || []).includes(humeur)) p_mains_jointes(ctx);
+  else arms(ctx, 0, 0, r.h, spec.bras.ecart, r.couleur);
+  if (spec.baton) p_baton(ctx, r.h);
+  if (cv && cv.style === "boucles") p_boucles_arriere(ctx, hy, cv.couleur);
+  ellipse(ctx, 0, hy, tete.rx, tete.ry); fill_stroke(ctx, SKIN);
+  if (cv && cv.style === "boucles") p_boucles_avant(ctx, hy, cv.couleur);
+  if (spec.barbe) {
+    const b = spec.barbe;
+    p_barbe(ctx, hy, b.couleur, b.contour);
+    p_moustache(ctx, hy, b.moustache);
+  }
+  if (cv && (cv.style === "frange" || cv.style === "longs")) p_frange(ctx, hy, cv.couleur);
+  if (coiffe) {
+    if (coiffe.type === "turban") p_turban(ctx, hy, coiffe.couleur, coiffe.bande);
+    else if (coiffe.type === "voile") p_voile_avant(ctx, hy, coiffe.couleur);
+    else if (coiffe.type === "couronne") p_couronne(ctx, hy, coiffe.couleur);
+  }
+  const y_ = spec.yeux;
+  eyes(ctx, 0, hy + y_.dy, y_.ecart, t, y_.graine || 0, yeux_fermes);
+  if (spec.sourcils) {
+    const lift = humeur === "doute" || humeur === "surprise" ? 10 : 0;
+    p_sourcils(ctx, hy, spec.sourcils.couleur, lift);
+  }
+  let so = spec.sourire;
+  if (humeur === "surprise") p_bouche_o(ctx, 0, hy + (so ? so.dy : 46) - 2);
+  else if (so || humeur === "joie") {
+    so = so || { dy: 46, w: 13 };
+    smile(ctx, 0, hy + so.dy, so.w);
+  }
+  const j = spec.joues;
+  cheeks(ctx, 0, hy + j.dy, j.ecart);
+  if (spec.aureole) p_aureole(ctx, hy, t);
+  ctx.restore();
+}
+
+// ---------- fabrication depuis la ligne PERSO ----------
+export const COULEURS = {
+  blanc: [0.99, 0.98, 0.95], blanche: [0.99, 0.98, 0.95],
+  beige: [0.93, 0.89, 0.82], creme: [0.97, 0.92, 0.85],
+  bleu: VEIL, bleue: VEIL, "bleu ciel": [0.62, 0.76, 0.88],
+  rouge: [0.78, 0.38, 0.34], pourpre: [0.56, 0.33, 0.50], violet: [0.56, 0.33, 0.50], violette: [0.56, 0.33, 0.50],
+  vert: [0.52, 0.66, 0.50], verte: [0.52, 0.66, 0.50],
+  brun: [0.62, 0.46, 0.34], brune: [0.62, 0.46, 0.34], marron: [0.62, 0.46, 0.34],
+  gris: [0.70, 0.68, 0.65], grise: [0.70, 0.68, 0.65],
+  noir: [0.30, 0.25, 0.23], noire: [0.30, 0.25, 0.23],
+  jaune: [0.93, 0.80, 0.45], dore: GOLD, doree: GOLD, or: GOLD,
+  rose: [0.93, 0.70, 0.70], orange: [0.90, 0.62, 0.38], ocre: [0.80, 0.62, 0.40],
+};
+const CHEVEUX = {
+  blanc: [0.97, 0.96, 0.93], blancs: [0.97, 0.96, 0.93], blanche: [0.99, 0.98, 0.96],
+  gris: [0.75, 0.72, 0.68], grise: [0.75, 0.72, 0.68],
+  brun: [0.42, 0.28, 0.20], bruns: [0.42, 0.28, 0.20], brune: [0.42, 0.28, 0.20], chatain: [0.52, 0.36, 0.24], chatains: [0.52, 0.36, 0.24],
+  noir: [0.22, 0.17, 0.15], noirs: [0.22, 0.17, 0.15], noire: [0.22, 0.17, 0.15],
+  blond: [0.93, 0.78, 0.45], blonds: [0.93, 0.78, 0.45], blonde: [0.93, 0.78, 0.45],
+  roux: [0.78, 0.45, 0.25], rousse: [0.78, 0.45, 0.25],
+};
+
+const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const echap = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function couleur(texte, table, defaut) {
+  const t = norm(texte);
+  for (const nom of Object.keys(table).sort((a, b) => b.length - a.length)) {
+    if (new RegExp(`(^|[^a-z0-9_])${echap(nom)}($|[^a-z0-9_])`).test(t)) return table[nom];
+  }
+  return defaut;
+}
+
+function base(type) {
+  if (type === "ange") return {
+    mouvement: { type: "flotte", vitesse: 2.6, amplitude: 12 }, ombre: 70, lueur: true,
+    ailes: { couleur: WHITE, contour: [0.86, 0.78, 0.62] },
+    robe: { haut: 100, bas: 160, h: 160, couleur: WHITE },
+    ceinture: { type: "ligne", couleur: GOLD, y: -12, demi: 76, epaisseur: 6 },
+    bras: { ecart: 64 }, tete: { y: -240, rx: 85, ry: 82 },
+    yeux: { dy: 8, ecart: 30, fermes: true }, sourire: { dy: 46, w: 14 },
+    joues: { dy: 30, ecart: 50 },
+  };
+  if (type === "femme" || type === "fille") return {
+    mouvement: { type: "bob", vitesse: 2.0, phase: 1, amplitude: 4 }, ombre: 90,
+    robe: { haut: 104, bas: 168, h: 165, couleur: COULEURS.creme },
+    bras: { ecart: 66 }, mains_jointes_si: ["priere"], tete: { y: -245, rx: 84, ry: 82 },
+    yeux: { dy: 10, ecart: 30, graine: 1.9, fermes_si: ["priere"] }, sourire: { dy: 48, w: 13 },
+    joues: { dy: 32, ecart: 50 },
+  };
+  return {
+    mouvement: { type: "bob", vitesse: 2.2, amplitude: 4 }, ombre: 95,
+    robe: { haut: 110, bas: 175, h: 165, couleur: COULEURS.beige },
+    ceinture: { type: "bande", couleur: GOLD, rect: [-64, -105, 128, 16] },
+    bras: { ecart: 70 }, mains_jointes_si: ["priere"], tete: { y: -250, rx: 92, ry: 88 },
+    yeux: { dy: 5, ecart: 32, graine: 0.7, fermes_si: ["priere"] },
+    sourcils: { couleur: [0.42, 0.30, 0.22] }, joues: { dy: 28, ecart: 52 },
+  };
+}
+
+export function depuisDescription(p) {
+  const type = norm(p.type);
+  const enfant = ["enfant", "garcon", "fille", "bebe"].includes(type);
+  const spec = base(type === "ange" ? "ange" : type === "femme" || type === "fille" ? "femme" : "homme");
+  spec.id = p.id; spec.nom = p.nom || p.id; spec.description = p;
+  if (enfant) { spec.echelle = 0.78; spec.robe.h = 150; }
+  const age = norm(p.age), cheveux = norm(p.cheveux), coiffe = norm(p.coiffe);
+  const vetement = norm(p.vetement), accessoire = norm(p.accessoire);
+  const tout = [cheveux, coiffe, vetement, accessoire].join(" ");
+
+  const defautCheveux = age.includes("age") || age.includes("vieux") ? CHEVEUX.gris : CHEVEUX.brun;
+  if (cheveux.includes("barbe") && !enfant) {
+    const cb = couleur(cheveux, CHEVEUX, defautCheveux);
+    const clair = cb[0] + cb[1] + cb[2] > 2.4;
+    spec.barbe = { couleur: cb, contour: clair ? [0.78, 0.74, 0.69] : BROWN, moustache: cb.map((c) => Math.min(1, c * 0.98)) };
+    if (spec.sourcils) spec.sourcils.couleur = clair ? [0.75, 0.72, 0.68] : cb.map((c) => c * 0.8);
+  }
+  if (cheveux.includes("cheveux") || cheveux.includes("boucl") || (!cheveux.includes("barbe") && cheveux)) {
+    const cc = couleur(cheveux.replace("barbe", ""), CHEVEUX, defautCheveux);
+    const style = cheveux.includes("boucl") ? "boucles" : cheveux.includes("long") ? "longs" : "frange";
+    spec.cheveux = { style, couleur: cc };
+  }
+  if (!spec.cheveux && !spec.barbe && type !== "ange") spec.cheveux = { style: "frange", couleur: defautCheveux };
+
+  if (coiffe.includes("turban")) spec.coiffe = { type: "turban", couleur: couleur(coiffe, COULEURS, COULEURS.blanc), bande: GOLD };
+  else if (coiffe.includes("voile") || coiffe.includes("capuche") || coiffe.includes("foulard")) {
+    spec.coiffe = { type: "voile", couleur: couleur(coiffe, COULEURS, VEIL) };
+    if (spec.cheveux && spec.cheveux.style === "longs") spec.cheveux.style = "frange";
+  } else if (coiffe.includes("couronne")) spec.coiffe = { type: "couronne", couleur: couleur(coiffe, COULEURS, GOLD) };
+  if (tout.includes("aureole")) spec.aureole = true;
+
+  spec.robe.couleur = couleur(vetement, COULEURS, spec.robe.couleur);
+  if (spec.ceinture && spec.ceinture.type === "bande" && spec.coiffe && spec.coiffe.type === "voile")
+    spec.ceinture = { type: "bande", couleur: spec.coiffe.couleur, rect: [-60, -110, 120, 12] };
+  if (tout.includes("ailes")) spec.ailes = { couleur: WHITE, contour: [0.86, 0.78, 0.62] };
+  if (tout.includes("baton") || tout.includes("houlette")) spec.baton = true;
+  return spec;
+}
+
+// ---------- chargement ----------
+// 1) personnages/<id>.json publiés avec l'appli ; 2) personnages déjà créés sur ce téléphone ;
+// 3) sinon fabriqué depuis la ligne PERSO et gardé sur ce téléphone.
+const MEMOIRE = "etude-biblique:personnages";
+
+function locaux() {
+  try { return JSON.parse(localStorage.getItem(MEMOIRE) || "{}"); } catch { return {}; }
+}
+
+export async function obtenir(perso) {
+  for (const base of ["personnages/", "../personnages/"]) {
+    try {
+      const r = await fetch(`${base}${encodeURIComponent(perso.id)}.json`);
+      if (r.ok) return { spec: await r.json(), neuf: false };
+    } catch {}
+  }
+  const l = locaux();
+  if (l[perso.id]) return { spec: l[perso.id], neuf: false };
+  const spec = depuisDescription(perso);
+  l[perso.id] = spec;
+  try { localStorage.setItem(MEMOIRE, JSON.stringify(l)); } catch {}
+  return { spec, neuf: true };
+}

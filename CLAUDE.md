@@ -12,7 +12,8 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. Lis-le avan
 - **Spécifications vidéo** (section 6) : MP4 H.264 1080×1920, 30 i/s, scènes calées sur la durée de la voix + environ 1 s, fondus de 0,45 s, rien d'important dans les 350 px du bas.
 - **Format du bloc** (section 4) : si tu le modifies, mets à jour en même temps l'appli, le moteur Reel, `prompts/consigne-chatgpt.md` et les exemples.
 - **Citations** : Louis Segond 1910 en français, King James en anglais (libres de droits).
-- **Sécurité** : aucune clé API dans le dépôt. La clé ElevenLabs vient de la variable d'environnement `ELEVENLABS_API_KEY`.
+- **Sécurité** : aucune clé API dans le dépôt. La clé ElevenLabs vient de la variable d'environnement `ELEVENLABS_API_KEY` (moteur Python) ou est collée une fois dans l'appli (gardée dans le téléphone, envoyée seulement à ElevenLabs).
+- **Voix** : avec un forfait ElevenLabs gratuit, l'API refuse les voix de la bibliothèque (dont « Lise ») ; on utilise une voix créée dans le compte (Voice Design) : « test coco » (`KYVnFrRpHqG0fSMW2CFh`). Moteur Python : `ELEVENLABS_VOICE_ID` ; appli : choix dans « Réglages des voix ».
 - **Personnages** : style chibi défini dans `reel/reel_luc1.py` (Zacharie, Marie, Gabriel). Tout nouveau personnage ou toute nouvelle pièce doit respecter ce style, et va dans `personnages/` pour servir à nouveau.
 
 ## Procédure « un prompt de Reel arrive »
@@ -29,6 +30,8 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. Lis-le avan
 - `.github/workflows/pages.yml` : publie `public/` sur GitHub Pages à chaque push sur `main` (Settings → Pages → Source : GitHub Actions).
 - `reel/reel.py` : moteur Reel généralisé (lit un bloc). `reel/bloc.py` = même lecture que `bloc.js`, `reel/dessin.py` = outils Cairo, `reel/personnages.py` = générateur de personnages à pièces. Exemple : `python3 reel/reel.py exemples/luc1_bloc.txt` (voix `exemples/luc1_voix_N.mp3` trouvées automatiquement) ; `--apercu 2@4` pour des PNG ; `--elevenlabs` pour générer les voix.
 - `personnages/*.json` : Zacharie, Marie, Gabriel (identiques à `reel_luc1.py`) ; tout personnage inconnu du bloc y est créé automatiquement depuis sa ligne `PERSO`.
+- **Reel dans l'appli** : `public/js/reel/` est la transcription JavaScript du moteur Python (`cairo.js` imite l'API Cairo sur le canvas, puis `dessin.js`, `personnages.js`, `scenes.js` = mêmes fichiers que `reel/*.py`). `audio.js` génère les voix ElevenLabs depuis le téléphone, mixe et normalise à −16 LUFS (BS.1770) ; `video.js` encode le MP4 avec WebCodecs + `vendor/mp4-muxer.mjs` (secours : MediaRecorder en temps réel). **Toute modification du moteur Python doit être reportée dans le moteur JavaScript, et inversement.** Test : `tests/reel.html` (après `python3 reel/reel.py exemples/luc1_bloc.txt --apercu 1@6 2@2 2@9 3@8 4@6 5@4 5@9`) doit afficher « ✅ RÉUSSI ».
+- Les personnages créés dans l'appli restent dans le téléphone (localStorage) ; pour les partager, les ajouter à `personnages/` (publiés avec l'appli par le workflow).
 - `reel/reel_luc1.py` : moteur d'origine (scènes codées en dur), gardé comme référence.
 - `exemples/` : les 6 slides Luc 1 de référence, les 5 voix ElevenLabs et le bloc d'exemple.
 - `reels/` : le Reel Luc 1 validé, référence de style pour la vidéo.

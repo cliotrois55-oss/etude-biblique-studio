@@ -5,7 +5,7 @@ name: Publier l'appli
 on:
   push:
     branches: [main]
-    paths: ["public/**", ".github/workflows/pages.yml"]
+    paths: ["public/**", "personnages/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # les personnages (personnages/*.json) sont publiés avec l'appli pour le moteur Reel
+      - run: cp -r personnages public/personnages
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
