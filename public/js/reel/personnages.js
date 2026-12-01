@@ -82,6 +82,16 @@ function p_frange(ctx, hy, couleur) {
   ctx.curve_to(40, hy - 50, -40, hy - 50, -78, hy - 10); ctx.fill();
 }
 
+// Cheveux courts pour une tête nue : un casque de cheveux sur le haut du crâne, avec une petite frange.
+function p_cheveux_courts(ctx, hy, rx, ry, couleur) {
+  ctx.move_to(-rx - 2, hy + 4);
+  ctx.curve_to(-rx - 10, hy - ry - 28, rx + 10, hy - ry - 28, rx + 2, hy + 4);
+  ctx.curve_to(rx * 0.6, hy - 34, rx * 0.25, hy - 58, 0, hy - 44);
+  ctx.curve_to(-rx * 0.25, hy - 58, -rx * 0.6, hy - 34, -rx - 2, hy + 4);
+  ctx.close_path();
+  fill_stroke(ctx, couleur);
+}
+
 function p_barbe(ctx, hy, couleur, contour) {
   ctx.move_to(-78, hy + 5);
   ctx.curve_to(-85, hy + 120, -30, hy + 160, 0, hy + 165);
@@ -181,6 +191,7 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
     p_moustache(ctx, hy, b.moustache);
   }
   if (cv && (cv.style === "frange" || cv.style === "longs")) p_frange(ctx, hy, cv.couleur);
+  if (cv && cv.style === "courts") p_cheveux_courts(ctx, hy, tete.rx, tete.ry, cv.couleur);
   if (coiffe) {
     if (coiffe.type === "turban") p_turban(ctx, hy, coiffe.couleur, coiffe.bande);
     else if (coiffe.type === "voile") p_voile_avant(ctx, hy, coiffe.couleur);
@@ -295,6 +306,10 @@ export function depuisDescription(p) {
     if (spec.cheveux && spec.cheveux.style === "longs") spec.cheveux.style = "frange";
   } else if (coiffe.includes("couronne")) spec.coiffe = { type: "couronne", couleur: couleur(coiffe, COULEURS, GOLD) };
   if (tout.includes("aureole")) spec.aureole = true;
+  // la frange est faite pour dépasser d'un voile : sur une tête nue, ce sont des cheveux courts
+  if (spec.cheveux && spec.cheveux.style === "frange" && (!spec.coiffe || spec.coiffe.type === "couronne")) spec.cheveux.style = "courts";
+  if (cheveux.includes("chauve")) delete spec.cheveux;
+  spec.generateur = GENERATEUR;
 
   spec.robe.couleur = couleur(vetement, COULEURS, spec.robe.couleur);
   if (spec.ceinture && spec.ceinture.type === "bande" && spec.coiffe && spec.coiffe.type === "voile")
@@ -303,6 +318,9 @@ export function depuisDescription(p) {
   if (tout.includes("baton") || tout.includes("houlette")) spec.baton = true;
   return spec;
 }
+
+// Version du générateur : un personnage gardé dans le téléphone avec une version plus ancienne est refait.
+export const GENERATEUR = 2;
 
 // ---------- chargement ----------
 // 1) personnages/<id>.json publiés avec l'appli ; 2) personnages déjà créés sur ce téléphone ;
@@ -321,7 +339,7 @@ export async function obtenir(perso) {
     } catch {}
   }
   const l = locaux();
-  if (l[perso.id]) return { spec: l[perso.id], neuf: false };
+  if (l[perso.id] && l[perso.id].generateur === GENERATEUR) return { spec: l[perso.id], neuf: false };
   const spec = depuisDescription(perso);
   l[perso.id] = spec;
   try { localStorage.setItem(MEMOIRE, JSON.stringify(l)); } catch {}

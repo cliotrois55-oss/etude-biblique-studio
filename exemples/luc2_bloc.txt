@@ -1,12 +1,14 @@
 ===ETUDE===
 LIVRE: Luc 2
 SERIE: Avent
-LEGENDE: Les premiers à apprendre la naissance du Sauveur ? Des bergers, au milieu de la nuit. Et toi, qu'est-ce que tu gardes dans ton cœur cette semaine ? Voix : elevenlabs.io
+LEGENDE: Les premiers à apprendre la naissance du Sauveur ? De simples bergers, au milieu de la nuit. Et toi, qu'est-ce que tu gardes dans ton cœur cette semaine ? Voix : elevenlabs.io
+
+The first to hear of the Saviour's birth? Simple shepherds, in the middle of the night. And you, what will you keep in your heart this week? Voix : elevenlabs.io
 HASHTAGS: #etudebiblique #luc #avent #noel #bergers
 PARTAGE: Envoie cette étude à quelqu'un qui se sent trop ordinaire pour Dieu.
 ---SLIDE---
 ETIQUETTE: ÉTUDE BIBLIQUE · LUC 2
-TITRE: Une nuit ordinaire. Une nouvelle extraordinaire.
+TITRE: Une nuit ordinaire. Une joie immense.
 FR: Des bergers veillent sur leurs troupeaux pendant la nuit. Un ange leur annonce la naissance du Sauveur.
 EN: Shepherds keep watch over their flocks by night. An angel tells them that the Saviour is born.
 REF: Luc 2:8-20
@@ -47,14 +49,14 @@ PERSOS:
 ---SLIDE---
 ETIQUETTE: À MÉDITER
 TITRE: Il vous est né un Sauveur.
-FR: Cette bonne nouvelle n'est pas réservée à quelques-uns : elle est pour tout le peuple. Comme Marie, prenons le temps de la garder dans notre cœur.
-EN: This good news is not kept for a few: it is for all people. Like Mary, let us take time to keep it in our hearts.
+FR: Cette bonne nouvelle est pour tout le peuple. Comme Marie, prends le temps de la garder dans ton cœur. Que vas-tu garder cette semaine ?
+EN: This good news is for all people. Like Mary, take time to keep it in your heart. What will you keep this week?
 REF: Luc 2:11
 VOIX: Aujourd'hui, il vous est né un Sauveur. Et toi… qu'est-ce que tu vas garder dans ton cœur cette semaine ?
 PERSOS: berger(joie), ange, marie(priere)
 ---PERSONNAGES---
 PERSO: berger | Berger | homme | jeune | barbe brune | capuche marron | tunique ocre | bâton
 PERSO: ange | Ange du Seigneur | ange | jeune | cheveux bruns bouclés | auréole | robe blanche | ailes
-PERSO: marie | Marie | femme | jeune | cheveux bruns | voile bleu | robe crème
-PERSO: joseph | Joseph | homme | jeune | barbe brune | capuche beige | tunique brune
+PERSO: marie | Marie | femme | jeune | cheveux bruns | voile bleu | robe crème | aucun
+PERSO: joseph | Joseph | homme | jeune | barbe brune | capuche beige | tunique brune | bâton
 ===FIN===

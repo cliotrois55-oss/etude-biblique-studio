@@ -16,6 +16,7 @@ import cairo
 from dessin import (BROWN, GOLD, SKIN, VEIL, WHITE, arms, cheeks, ellipse, eyes,
                     fill_stroke, robe, shadow, smile)
 
+GENERATEUR = 2  # même version que public/js/reel/personnages.js
 DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personnages")
 
 # Humeurs du bloc : neutre, doute, joie, priere, surprise
@@ -96,6 +97,16 @@ def p_frange(ctx, hy, couleur):
     ctx.set_source_rgb(*couleur)
     ctx.move_to(-78, hy - 10); ctx.curve_to(-70, hy - 80, 70, hy - 80, 78, hy - 10)
     ctx.curve_to(40, hy - 50, -40, hy - 50, -78, hy - 10); ctx.fill()
+
+
+def p_cheveux_courts(ctx, hy, rx, ry, couleur):
+    """Cheveux courts pour une tête nue : casque de cheveux sur le haut du crâne, petite frange."""
+    ctx.move_to(-rx - 2, hy + 4)
+    ctx.curve_to(-rx - 10, hy - ry - 28, rx + 10, hy - ry - 28, rx + 2, hy + 4)
+    ctx.curve_to(rx * 0.6, hy - 34, rx * 0.25, hy - 58, 0, hy - 44)
+    ctx.curve_to(-rx * 0.25, hy - 58, -rx * 0.6, hy - 34, -rx - 2, hy + 4)
+    ctx.close_path()
+    fill_stroke(ctx, couleur)
 
 
 def p_barbe(ctx, hy, couleur, contour):
@@ -208,6 +219,8 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
         p_moustache(ctx, hy, b["moustache"])
     if cv and cv["style"] in ("frange", "longs"):
         p_frange(ctx, hy, cv["couleur"])
+    if cv and cv["style"] == "courts":
+        p_cheveux_courts(ctx, hy, tete["rx"], tete["ry"], cv["couleur"])
     if coiffe:
         if coiffe["type"] == "turban":
             p_turban(ctx, hy, coiffe["couleur"], coiffe.get("bande"))
@@ -343,6 +356,12 @@ def depuis_description(p):
         spec["coiffe"] = {"type": "couronne", "couleur": _couleur(coiffe, COULEURS, GOLD)}
     if "aureole" in tout:
         spec["aureole"] = True
+    # la frange est faite pour dépasser d'un voile : sur une tête nue, ce sont des cheveux courts
+    if spec.get("cheveux", {}).get("style") == "frange" and (not spec.get("coiffe") or spec["coiffe"]["type"] == "couronne"):
+        spec["cheveux"]["style"] = "courts"
+    if "chauve" in cheveux:
+        spec.pop("cheveux", None)
+    spec["generateur"] = GENERATEUR
 
     spec["robe"]["couleur"] = _couleur(vetement, COULEURS, spec["robe"]["couleur"])
     if spec.get("ceinture", {}).get("type") == "bande" and spec.get("coiffe", {}).get("type") == "voile":
