@@ -44,6 +44,9 @@ DEBUT_VOIX = 0.4       # la voix commence 0,4 s après le début de la scène (c
 MINIMUM = 7.0          # durée minimale d'une scène (avec ou sans voix)
 BONUS_FINAL = 1.5      # la dernière scène dure un peu plus pour le bouton « Enregistre »
 LUFS = -16
+# Modèle ElevenLabs v3 (le plus naturel ; la v2 était trop monotone). Même réglage que public/js/reel/audio.js.
+MODELE_VOIX = "eleven_v3"
+REGLAGES_VOIX = {"stability": 0.5}
 
 
 # ---------- typographie ----------
@@ -353,7 +356,7 @@ def voix_elevenlabs(etude, dossier):
     chemins = []
     for k, s in enumerate([s for s in etude["slides"] if (s.get("voix") or "").strip()]):
         chemin = os.path.join(dossier, f"voix_{k + 1}.mp3")
-        corps = json.dumps({"text": s["voix"], "model_id": "eleven_multilingual_v2"}).encode()
+        corps = json.dumps({"text": s["voix"], "model_id": MODELE_VOIX, "voice_settings": REGLAGES_VOIX}).encode()
         req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}", data=corps,
                                      headers={"xi-api-key": cle, "Content-Type": "application/json",
                                               "Accept": "audio/mpeg"})

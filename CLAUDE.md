@@ -13,7 +13,7 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. Lis-le avan
 - **Format du bloc** (section 4) : si tu le modifies, mets à jour en même temps l'appli, le moteur Reel, `prompts/consigne-chatgpt.md` et les exemples.
 - **Citations** : Louis Segond 1910 en français, King James en anglais (libres de droits).
 - **Sécurité** : aucune clé API dans le dépôt. La clé ElevenLabs vient de la variable d'environnement `ELEVENLABS_API_KEY` (moteur Python) ou est collée une fois dans l'appli (gardée dans le téléphone, envoyée seulement à ElevenLabs).
-- **Voix** : avec un forfait ElevenLabs gratuit, l'API refuse les voix de la bibliothèque (dont « Lise ») ; on utilise une voix créée dans le compte (Voice Design) : « test coco » (`KYVnFrRpHqG0fSMW2CFh`). Moteur Python : `ELEVENLABS_VOICE_ID` ; appli : choix dans « Réglages des voix ».
+- **Voix** : avec un forfait ElevenLabs gratuit, l'API refuse les voix de la bibliothèque (dont « Lise ») ; on utilise une voix créée dans le compte (Voice Design) : « test coco » (`KYVnFrRpHqG0fSMW2CFh`). Moteur Python : `ELEVENLABS_VOICE_ID` ; appli : choix dans « Réglages des voix ». Modèle **`eleven_v3`**, stabilité 0,5 (la v2 était trop monotone) — réglage dans `reel/reel.py` et `public/js/reel/audio.js`.
 - **Personnages** : style chibi défini dans `reel/reel_luc1.py` (Zacharie, Marie, Gabriel). Tout nouveau personnage ou toute nouvelle pièce doit respecter ce style, et va dans `personnages/` pour servir à nouveau.
 
 ## Procédure « un prompt de Reel arrive »

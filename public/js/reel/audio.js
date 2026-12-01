@@ -4,6 +4,11 @@ export const TAUX = 48000;
 export const LUFS = -16;
 const CRETE_MAX = Math.pow(10, -1.5 / 20); // −1,5 dBFS
 
+// Modèle v3 (le plus naturel, choisi le 1er décembre 2026 : la v2 était trop monotone).
+// En v3, la stabilité ne prend que 0 (créatif), 0,5 (naturel) ou 1 (robuste).
+export const MODELE = "eleven_v3";
+export const REGLAGES = { stability: 0.5 };
+
 export class VoixError extends Error {}
 
 async function erreurElevenLabs(r) {
@@ -38,7 +43,7 @@ export async function genererVoix(texte, cle, voiceId) {
     r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": cle, "Content-Type": "application/json", Accept: "audio/mpeg" },
-      body: JSON.stringify({ text: texte, model_id: "eleven_multilingual_v2" }),
+      body: JSON.stringify({ text: texte, model_id: MODELE, voice_settings: REGLAGES }),
     });
   } catch { throw new VoixError("Pas de connexion internet : impossible de générer les voix."); }
   if (!r.ok) throw await erreurElevenLabs(r);
