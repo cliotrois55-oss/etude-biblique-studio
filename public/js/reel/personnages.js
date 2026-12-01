@@ -35,6 +35,16 @@ function p_voile_arriere(ctx, hy, couleur) {
   fill_stroke(ctx, couleur);
 }
 
+// Capuche d'homme : entoure la tête et s'arrête aux épaules (contrairement au voile).
+function p_capuche_arriere(ctx, hy, couleur) {
+  ctx.move_to(-104, hy + 20);
+  ctx.curve_to(-112, hy - 140, 112, hy - 140, 104, hy + 20);
+  ctx.curve_to(106, hy + 70, 96, hy + 100, 70, hy + 104);
+  ctx.line_to(-70, hy + 104);
+  ctx.curve_to(-96, hy + 100, -106, hy + 70, -104, hy + 20);
+  fill_stroke(ctx, couleur);
+}
+
 function p_ceinture(ctx, c) {
   ctx.set_source_rgb(...c.couleur);
   if (c.type === "bande") { ctx.rectangle(...c.rect); ctx.fill(); }
@@ -220,6 +230,7 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
   if (cv && cv.style === "longs") p_cheveux_longs_arriere(ctx, hy, cv.couleur);
   const coiffe = spec.coiffe;
   if (coiffe && coiffe.type === "voile") p_voile_arriere(ctx, hy, coiffe.couleur);
+  else if (coiffe && coiffe.type === "capuche") p_capuche_arriere(ctx, hy, coiffe.couleur);
   const r = spec.robe;
   robe(ctx, 0, 0, r.haut, r.bas, r.h, r.couleur);
   if (spec.ceinture) p_ceinture(ctx, spec.ceinture);
@@ -235,11 +246,11 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
     p_barbe(ctx, hy, b.couleur, b.contour);
     p_moustache(ctx, hy, b.moustache);
   }
-  if (cv && (cv.style === "frange" || cv.style === "longs")) p_frange(ctx, hy, cv.couleur);
-  if (cv && cv.style === "courts") p_cheveux_courts(ctx, hy, tete.rx, tete.ry, cv.couleur);
+  if (cv && cv.style === "frange") p_frange(ctx, hy, cv.couleur);
+  if (cv && (cv.style === "courts" || cv.style === "longs")) p_cheveux_courts(ctx, hy, tete.rx, tete.ry, cv.couleur);
   if (coiffe) {
     if (coiffe.type === "turban") p_turban(ctx, hy, coiffe.couleur, coiffe.bande);
-    else if (coiffe.type === "voile") p_voile_avant(ctx, hy, coiffe.couleur);
+    else if (coiffe.type === "voile" || coiffe.type === "capuche") p_voile_avant(ctx, hy, coiffe.couleur);
     else if (coiffe.type === "casque") p_casque(ctx, hy, coiffe.couleur);
     else if (coiffe.type === "couronne") p_couronne(ctx, hy, coiffe.couleur);
   }
@@ -353,13 +364,17 @@ export function depuisDescription(p) {
   if (!spec.cheveux && !spec.barbe && type !== "ange") spec.cheveux = { style: "frange", couleur: defautCheveux };
 
   if (coiffe.includes("turban")) spec.coiffe = { type: "turban", couleur: couleur(coiffe, COULEURS, COULEURS.blanc), bande: GOLD };
-  else if (coiffe.includes("voile") || coiffe.includes("capuche") || coiffe.includes("foulard")) {
+  else if (coiffe.includes("capuche")) {
+    spec.coiffe = { type: "capuche", couleur: couleur(coiffe, COULEURS, COULEURS.brun) };
+    if (spec.cheveux && spec.cheveux.style === "longs") spec.cheveux.style = "frange";
+  } else if (coiffe.includes("voile") || coiffe.includes("foulard")) {
     spec.coiffe = { type: "voile", couleur: couleur(coiffe, COULEURS, VEIL) };
     if (spec.cheveux && spec.cheveux.style === "longs") spec.cheveux.style = "frange";
   } else if (coiffe.includes("casque")) spec.coiffe = { type: "casque", couleur: couleur(coiffe, COULEURS, [0.72, 0.72, 0.74]) };
   else if (coiffe.includes("couronne")) spec.coiffe = { type: "couronne", couleur: couleur(coiffe, COULEURS, GOLD) };
   if (tout.includes("aureole")) spec.aureole = true;
   // la frange est faite pour dépasser d'un voile : sur une tête nue, ce sont des cheveux courts
+  if (tout.includes("yeux fermes") || tout.includes("aveugle")) spec.yeux.fermes = true;
   if (spec.cheveux && spec.cheveux.style === "frange" && (!spec.coiffe || spec.coiffe.type === "couronne")) spec.cheveux.style = "courts";
   // un homme barbu sans coiffe a aussi des cheveux (de la couleur de sa barbe), sauf s'il est « chauve »
   if (spec.barbe && !spec.cheveux && (!spec.coiffe || spec.coiffe.type === "couronne"))
@@ -380,7 +395,7 @@ export function depuisDescription(p) {
 }
 
 // Version du générateur : un personnage gardé dans le téléphone avec une version plus ancienne est refait.
-export const GENERATEUR = 4;
+export const GENERATEUR = 5;
 
 // ---------- chargement ----------
 // 1) personnages/<id>.json publiés avec l'appli ; 2) personnages déjà créés sur ce téléphone ;

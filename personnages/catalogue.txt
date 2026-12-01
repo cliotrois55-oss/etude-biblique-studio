@@ -79,7 +79,7 @@ PERSO: nicodeme | Nicodème | homme | âgé | barbe grise | turban blanc | robe 
 PERSO: samaritaine | La Samaritaine | femme | jeune | cheveux noirs | voile orange | robe beige | aucun
 PERSO: centurion | Le centurion | homme | jeune | cheveux noirs | casque gris | tunique rouge | aucun
 PERSO: veuve | Une veuve | femme | âgé | cheveux gris | voile noir | robe grise | aucun
-PERSO: aveugle | Un aveugle | homme | âgé | barbe grise | capuche grise | tunique beige | bâton
+PERSO: aveugle | Un aveugle | homme | âgé | barbe grise | capuche grise | tunique beige | bâton, yeux fermés
 PERSO: enfant | Un enfant | enfant | jeune | cheveux bruns | aucune | tunique jaune | aucun
 PERSO: fille | Une fillette | fille | jeune | cheveux châtains longs | aucune | robe rose | aucun
 PERSO: pilate | Pilate | homme | âgé | cheveux gris | aucune | robe blanche | rouleau

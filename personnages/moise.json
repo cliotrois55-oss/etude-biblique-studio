@@ -18,15 +18,15 @@
   "ceinture": {
     "type": "bande",
     "couleur": [
-      0.78,
-      0.38,
-      0.34
+      0.85,
+      0.68,
+      0.33
     ],
     "rect": [
-      -60,
-      -110,
-      120,
-      12
+      -64,
+      -105,
+      128,
+      16
     ]
   },
   "bras": {
@@ -89,13 +89,13 @@
     ]
   },
   "coiffe": {
-    "type": "voile",
+    "type": "capuche",
     "couleur": [
       0.78,
       0.38,
       0.34
     ]
   },
-  "generateur": 4,
+  "generateur": 5,
   "baton": true
 }

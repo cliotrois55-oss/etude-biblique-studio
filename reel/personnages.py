@@ -16,7 +16,7 @@ import cairo
 from dessin import (BROWN, GOLD, SKIN, VEIL, WHITE, arms, cheeks, ellipse, eyes,
                     fill_stroke, robe, shadow, smile)
 
-GENERATEUR = 4  # même version que public/js/reel/personnages.js
+GENERATEUR = 5  # même version que public/js/reel/personnages.js
 DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personnages")
 
 # Humeurs du bloc : neutre, doute, joie, priere, surprise
@@ -50,6 +50,16 @@ def p_voile_arriere(ctx, hy, couleur):
     ctx.curve_to(115, hy + 120, 120, -40, 95, -60)
     ctx.line_to(-95, -60)
     ctx.curve_to(-120, -40, -115, hy + 120, -105, hy - 10)
+    fill_stroke(ctx, couleur)
+
+
+def p_capuche_arriere(ctx, hy, couleur):
+    """Capuche d'homme : entoure la tête et s'arrête aux épaules (contrairement au voile)."""
+    ctx.move_to(-104, hy + 20)
+    ctx.curve_to(-112, hy - 140, 112, hy - 140, 104, hy + 20)
+    ctx.curve_to(106, hy + 70, 96, hy + 100, 70, hy + 104)
+    ctx.line_to(-70, hy + 104)
+    ctx.curve_to(-96, hy + 100, -106, hy + 70, -104, hy + 20)
     fill_stroke(ctx, couleur)
 
 
@@ -250,6 +260,8 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
     coiffe = spec.get("coiffe")
     if coiffe and coiffe["type"] == "voile":
         p_voile_arriere(ctx, hy, coiffe["couleur"])
+    elif coiffe and coiffe["type"] == "capuche":
+        p_capuche_arriere(ctx, hy, coiffe["couleur"])
     r = spec["robe"]
     robe(ctx, 0, 0, r["haut"], r["bas"], r["h"], r["couleur"])
     if spec.get("ceinture"):
@@ -270,14 +282,14 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
         b = spec["barbe"]
         p_barbe(ctx, hy, b["couleur"], b["contour"])
         p_moustache(ctx, hy, b["moustache"])
-    if cv and cv["style"] in ("frange", "longs"):
+    if cv and cv["style"] == "frange":
         p_frange(ctx, hy, cv["couleur"])
-    if cv and cv["style"] == "courts":
+    if cv and cv["style"] in ("courts", "longs"):
         p_cheveux_courts(ctx, hy, tete["rx"], tete["ry"], cv["couleur"])
     if coiffe:
         if coiffe["type"] == "turban":
             p_turban(ctx, hy, coiffe["couleur"], coiffe.get("bande"))
-        elif coiffe["type"] == "voile":
+        elif coiffe["type"] in ("voile", "capuche"):
             p_voile_avant(ctx, hy, coiffe["couleur"])
         elif coiffe["type"] == "casque":
             p_casque(ctx, hy, coiffe["couleur"])
@@ -416,7 +428,11 @@ def depuis_description(p):
 
     if "turban" in coiffe:
         spec["coiffe"] = {"type": "turban", "couleur": _couleur(coiffe, COULEURS, COULEURS["blanc"]), "bande": GOLD}
-    elif "voile" in coiffe or "capuche" in coiffe or "foulard" in coiffe:
+    elif "capuche" in coiffe:
+        spec["coiffe"] = {"type": "capuche", "couleur": _couleur(coiffe, COULEURS, COULEURS["brun"])}
+        if spec.get("cheveux", {}).get("style") == "longs":
+            spec["cheveux"]["style"] = "frange"
+    elif "voile" in coiffe or "foulard" in coiffe:
         spec["coiffe"] = {"type": "voile", "couleur": _couleur(coiffe, COULEURS, VEIL)}
         if spec.get("cheveux", {}).get("style") == "longs":
             spec["cheveux"]["style"] = "frange"
@@ -427,6 +443,8 @@ def depuis_description(p):
     if "aureole" in tout:
         spec["aureole"] = True
     # la frange est faite pour dépasser d'un voile : sur une tête nue, ce sont des cheveux courts
+    if "yeux fermes" in tout or "aveugle" in tout:
+        spec["yeux"]["fermes"] = True
     if spec.get("cheveux", {}).get("style") == "frange" and (not spec.get("coiffe") or spec["coiffe"]["type"] == "couronne"):
         spec["cheveux"]["style"] = "courts"
     # un homme barbu sans coiffe a aussi des cheveux (de la couleur de sa barbe), sauf s'il est « chauve »
