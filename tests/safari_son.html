@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><pre id="log"></pre>
+<script type="module">
+const R = "http://127.0.0.1:8767/journal_son.txt"; const L = []; const t0 = performance.now();
+const log = async (m) => { L.push(((performance.now() - t0) / 1000).toFixed(2) + " s  " + m); document.getElementById("log").textContent = L.join("\n"); try { await fetch(R, { method: "PUT", body: L.join("\n") }); } catch {} };
+try {
+  const A = await import("../public/js/reel/audio.js");
+  await log("module chargé");
+  const b = await A.decoder(await (await fetch("../exemples/luc1_voix_1.mp3")).arrayBuffer());
+  await log(`décodé : ${b.numberOfChannels} canaux, ${b.sampleRate} Hz, ${b.length} échantillons, ${b.duration} s`);
+  const ab = new AudioBuffer({ length: 48000, numberOfChannels: 2, sampleRate: 48000 });
+  await log(`AudioBuffer construit : ${ab.sampleRate} Hz, ${ab.length}`);
+  const mix = A.mixer([{ buffer: b, debut: 0.4 }], 9);
+  await log(`mixé : ${mix.sampleRate} Hz, ${mix.length}`);
+  const l = A.sonie(mix);
+  await log(`sonie : ${l}`);
+  const n = A.normaliser(mix);
+  await log(`normalisé : ${n.lufs}`);
+} catch (e) { await log("ÉCHEC " + e.name + " : " + e.message + "\n" + e.stack); }
+</script>

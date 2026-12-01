@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v4";
+const VERSION = "v5";
 const FICHIERS = [
   "./",
   "index.html",
@@ -48,7 +48,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // « no-cache » : on revalide toujours auprès du serveur, pour ne jamais mélanger d'anciens et de nouveaux fichiers
+    fetch(e.request, { cache: "no-cache" })
       .then((r) => {
         const copie = r.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copie));

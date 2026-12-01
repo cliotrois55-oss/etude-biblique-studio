@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Test Safari — Reel Luc 1</title></head>
+<body style="font:16px system-ui;margin:20px">
+<h1>Test Reel dans Safari</h1>
+<pre id="log"></pre>
+<script type="module">
+// Fabrique le Reel Luc 1 (voix fournies) et envoie le journal + la vidéo au récepteur local (port 8767).
+const R = "http://127.0.0.1:8767/";
+const lignes = [];
+const t0 = performance.now();
+async function log(m) {
+  lignes.push(`${((performance.now() - t0) / 1000).toFixed(1)} s  ${m}`);
+  document.getElementById("log").textContent = lignes.join("\n");
+  try { await fetch(R + "journal.txt", { method: "PUT", body: lignes.join("\n") }); } catch {}
+}
+window.addEventListener("error", (e) => log("ERREUR " + e.message));
+window.addEventListener("unhandledrejection", (e) => log("REJET " + (e.reason?.stack || e.reason)));
+try {
+  await log(navigator.userAgent);
+  const { parseBloc } = await import("../public/js/bloc.js");
+  const { chargerPolices } = await import("../public/js/slide.js");
+  const { creerReel } = await import("../public/js/reel/reel.js");
+  const { diagnostic } = await import("../public/js/reel/video.js");
+  await log("diagnostic : " + await diagnostic());
+  await chargerPolices("../public/fonts/");
+  const etude = parseBloc(await (await fetch("../exemples/luc1_bloc.txt")).text());
+  const n = new URLSearchParams(location.search).get("slides");
+  if (n) etude.slides = etude.slides.slice(0, +n);
+  const sansVoix = new URLSearchParams(location.search).has("sansvoix");
+  if (sansVoix) etude.slides.forEach((s) => (s.voix = ""));
+  const voix = [];
+  for (let i = 1; i <= etude.slides.filter((s) => (s.voix || "").trim()).length; i++)
+    voix.push(await (await fetch(`../exemples/luc1_voix_${i}.mp3`)).arrayBuffer());
+  let derniere = "";
+  const r = await creerReel(etude, { voix }, (t, f) => {
+    const m = `${t} ${Math.round((f || 0) * 100)} %`;
+    if (t !== derniere) { derniere = t; log(m); }
+  });
+  await log(`FINI : ${r.blob.type} ${(r.blob.size / 1e6).toFixed(1)} Mo, ${r.total.toFixed(1)} s, ${r.lufs?.toFixed(1)} LUFS`);
+  await fetch(R + "safari." + (r.blob.type.includes("mp4") ? "mp4" : "webm"), { method: "PUT", body: r.blob });
+  await log("vidéo envoyée");
+} catch (e) { await log("ÉCHEC " + (e && e.name) + " : " + (e && e.message) + "\n" + (e && e.stack)); }
+</script>
+</body>
+</html>

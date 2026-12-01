@@ -112,19 +112,30 @@ async function viaWebCodecs(scenes, audio, progres) {
 }
 
 // Secours : on joue le Reel en temps réel et on l'enregistre.
-async function viaMediaRecorder(scenes, audio, progres) {
+// contexteAudio : AudioContext créé au moment de l'appui (sur iPhone, le son n'est autorisé qu'ainsi).
+async function viaMediaRecorder(scenes, audio, progres, contexteAudio = null) {
   const types = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1,mp4a",
     "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
   const type = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!type) throw new Error("Ce téléphone ne sait pas fabriquer de vidéo. Mets à jour son système, ou essaie avec Chrome.");
   const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  // Safari n'enregistre un canvas que s'il est dans la page : on le pose, presque invisible.
+  canvas.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:4px;opacity:0.01;pointer-events:none";
+  document.body.append(canvas);
   const ctx = new Cairo(canvas);
   const flux = canvas.captureStream(FPS);
   let ac = null, src = null;
   if (audio) {
-    ac = new AudioContext({ sampleRate: TAUX });
+    ac = contexteAudio || new AudioContext();
     const dest = ac.createMediaStreamDestination();
-    src = ac.createBufferSource(); src.buffer = audio; src.connect(dest);
+    // Safari n'accepte qu'un AudioBuffer fabriqué par ce contexte : on recopie le son dedans.
+    const g = audio.getChannelData(0), d = audio.getChannelData(1);
+    let tampon;
+    try { tampon = ac.createBuffer(2, g.length, TAUX); }
+    catch (e) { throw new Error(`son : ${e.message} (longueur ${g.length}, taux ${audio.sampleRate}, contexte ${ac.sampleRate})`); }
+    tampon.getChannelData(0).set(g);
+    tampon.getChannelData(1).set(d);
+    src = ac.createBufferSource(); src.buffer = tampon; src.connect(dest);
     dest.stream.getAudioTracks().forEach((t) => flux.addTrack(t));
   }
   const morceaux = [];
@@ -135,7 +146,12 @@ async function viaMediaRecorder(scenes, audio, progres) {
   const total = liste.length / FPS;
   image(ctx, scenes, 0, 0);
   rec.start(1000);
-  if (ac) { try { await ac.resume(); } catch {} }
+  if (ac && ac.state !== "running") {
+    // Sans appui du doigt, Safari ne démarre jamais le son : on n'attend pas indéfiniment.
+    await delai(ac.resume(), 3000, "démarrage du son").catch(() => {});
+    if (ac.state !== "running")
+      throw new Error("le son n'a pas pu démarrer. Touche à nouveau « Créer le Reel » (sans changer d'appli pendant la fabrication)");
+  }
   if (src) src.start();
   const t0 = performance.now();
   await new Promise((ok) => {
@@ -155,12 +171,13 @@ async function viaMediaRecorder(scenes, audio, progres) {
   rec.stop();
   await delai(fini, 10000, "fin de l'enregistrement").catch(() => {});
   if (!morceaux.length) throw new Error("l'enregistrement est vide");
-  if (ac) ac.close();
+  if (ac) ac.close().catch(() => {});
+  canvas.remove();
   progres(1);
   return new Blob(morceaux, { type: type.split(";")[0] });
 }
 
-export async function fabriquerVideo(scenes, audio, progres = () => {}) {
+export async function fabriquerVideo(scenes, audio, progres = () => {}, { contexteAudio = null } = {}) {
   if (await encodeurDisponible()) {
     try { return await viaWebCodecs(scenes, audio, progres); }
     catch (e) {
@@ -168,7 +185,7 @@ export async function fabriquerVideo(scenes, audio, progres = () => {}) {
       progres(0, "Plan B : enregistrement en temps réel, garde l'écran allumé…");
     }
   }
-  return viaMediaRecorder(scenes, audio, progres);
+  return viaMediaRecorder(scenes, audio, progres, contexteAudio);
 }
 
 // Pour les messages d'erreur : ce que le téléphone sait faire.

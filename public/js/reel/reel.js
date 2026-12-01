@@ -46,11 +46,13 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   let audio = null, lufs = null;
   if (pistes.length) {
     etape("Mixage du son…", 0);
-    const mix = await mixer(pistes.map((p) => ({ buffer: buffers[p.scene], debut: p.debut })), total);
+    await new Promise((r) => setTimeout(r, 0));
+    const mix = mixer(pistes.map((p) => ({ buffer: buffers[p.scene], debut: p.debut })), total);
     ({ buffer: audio, lufs } = normaliser(mix));
   }
 
   // 5. images + encodage
-  const blob = await fabriquerVideo(scenes, audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f));
+  const blob = await fabriquerVideo(scenes, audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f),
+    { contexteAudio: options.contexteAudio });
   return { blob, total, lufs, scenes: scenes.length, nouveaux };
 }

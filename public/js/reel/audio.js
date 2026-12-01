@@ -50,22 +50,38 @@ export async function genererVoix(texte, cle, voiceId) {
   return r.arrayBuffer();
 }
 
+// Un seul contexte pour décoder toutes les voix (Safari limite le nombre de contextes audio).
+// Il travaille à 48 kHz : les voix décodées sont directement rééchantillonnées à ce taux.
+let contexteDecodage = null;
 export async function decoder(octets) {
-  const ac = new OfflineAudioContext(2, 1, TAUX);
-  return ac.decodeAudioData(octets.slice(0));
+  contexteDecodage ||= new OfflineAudioContext(2, TAUX, TAUX);
+  const copie = octets.slice(0);
+  return new Promise((ok, ko) => {
+    const p = contexteDecodage.decodeAudioData(copie, ok, () => ko(new Error("voix illisible")));
+    if (p && p.then) p.then(ok, () => ko(new Error("voix illisible")));
+  });
 }
 
 // pistes : [{ buffer: AudioBuffer, debut: secondes }]
-export async function mixer(pistes, total) {
+// Mixage « à la main » : OfflineAudioContext.startRendering() ne se termine jamais dans Safari (iPhone compris).
+export function mixer(pistes, total) {
   const n = Math.ceil(total * TAUX);
-  const ac = new OfflineAudioContext(2, n, TAUX);
+  const out = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: TAUX });
   for (const p of pistes) {
-    const src = ac.createBufferSource();
-    src.buffer = p.buffer;
-    src.connect(ac.destination);
-    src.start(p.debut);
+    const b = p.buffer, debut = Math.round(p.debut * TAUX);
+    const pas = b.sampleRate / TAUX; // 1 si déjà à 48 kHz
+    for (let c = 0; c < 2; c++) {
+      const src = b.getChannelData(Math.min(c, b.numberOfChannels - 1));
+      const dst = out.getChannelData(c);
+      const m = Math.min(Math.floor(src.length / pas), n - debut);
+      if (pas === 1) for (let i = 0; i < m; i++) dst[debut + i] += src[i];
+      else for (let i = 0; i < m; i++) {
+        const x = i * pas, k = Math.floor(x), f = x - k;
+        dst[debut + i] += src[k] * (1 - f) + (src[k + 1] ?? src[k]) * f;
+      }
+    }
   }
-  return ac.startRendering();
+  return out;
 }
 
 // ---------- sonie intégrée (BS.1770-4, filtres K à 48 kHz) ----------

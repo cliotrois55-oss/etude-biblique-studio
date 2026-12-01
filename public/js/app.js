@@ -198,16 +198,21 @@ $("voix").addEventListener("change", () => ecrire(VOIX, $("voix").value));
 
 $("btn-reel").addEventListener("click", async () => {
   if (!etat) return;
+  // Sur iPhone, le son n'est autorisé que s'il est démarré pendant l'appui : on le prépare tout de suite.
+  let contexteAudio = null;
+  try { contexteAudio = new (window.AudioContext || window.webkitAudioContext)(); contexteAudio.resume(); } catch {}
   texte("reel-erreur", "");
   const cle = lire(CLE);
+  const fermerSon = () => { try { contexteAudio?.close(); } catch {} };
   if (!cle) {
+    fermerSon();
     $("reglages").open = true;
     $("cle").focus();
     texte("reel-erreur", "Pour les voix, ajoute d'abord ta clé ElevenLabs dans « Réglages des voix » ci-dessous.");
     return;
   }
   let voiceId = lire(VOIX);
-  if (!voiceId) { const v = await verifierCle(); if (!v) { $("reglages").open = true; return; } voiceId = v.id; }
+  if (!voiceId) { const v = await verifierCle(); if (!v) { fermerSon(); $("reglages").open = true; return; } voiceId = v.id; }
 
   $("btn-reel").disabled = true;
   $("reel-progres").hidden = false;
@@ -224,7 +229,7 @@ $("btn-reel").addEventListener("click", async () => {
     $("btn-reel").disabled = false;
   }, 5000);
   try {
-    const r = await creerReel(etat.etude, { cle, voiceId }, (t, f) => {
+    const r = await creerReel(etat.etude, { cle, voiceId, contexteAudio }, (t, f) => {
       if (t !== derniere.texte || Math.abs((f || 0) - derniere.f) >= 0.01) derniere = { t: performance.now(), texte: t, f: f || 0 };
       $("reel-etape").textContent = t;
       $("reel-barre").style.width = `${Math.round((f || 0) * 100)}%`;
@@ -253,6 +258,7 @@ $("btn-reel").addEventListener("click", async () => {
       : `La vidéo n'a pas pu être fabriquée. Réessaie ; si ça recommence, envoie ce message à la personne qui s'occupe de l'appli : ${e.message || e} [${await diagnostic()}]`);
   } finally {
     try { await verrou?.release(); } catch {}
+    try { if (contexteAudio && contexteAudio.state !== "closed") contexteAudio.close(); } catch {}
   }
 });
 
