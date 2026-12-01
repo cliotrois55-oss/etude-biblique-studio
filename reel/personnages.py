@@ -401,9 +401,9 @@ def depuis_description(p):
     spec["description"] = p
     if enfant:
         spec["echelle"] = 0.78
+        spec["robe"]["h"] = 150
     if geant:
         spec["echelle"] = 1.22
-        spec["robe"]["h"] = 150
     age = _norm(p.get("age"))
     cheveux = _norm(p.get("cheveux"))
     coiffe = _norm(p.get("coiffe"))
