@@ -106,10 +106,57 @@ export async function voixGardeeOuGeneree(texte, cle, voiceId) {
 export async function decoder(octets) {
   contexteDecodage ||= new OfflineAudioContext(2, TAUX, TAUX);
   const copie = octets.slice(0);
-  return new Promise((ok, ko) => {
+  const brut = await new Promise((ok, ko) => {
     const p = contexteDecodage.decodeAudioData(copie, ok, () => ko(new Error("voix illisible")));
     if (p && p.then) p.then(ok, () => ko(new Error("voix illisible")));
   });
+  return accelerer(brut, VITESSE);
+}
+
+// ---------- débit de la voix ----------
+// La voix est jouée un peu plus vite, sans changer sa hauteur (WSOLA : on recolle des morceaux
+// de 40 ms choisis pour s'enchaîner sans à-coup). Fait ici plutôt que chez ElevenLabs : le réglage
+// « speed » n'est pas fiable en v3, et les voix déjà gardées en profitent sans dépenser de crédits.
+// Le moteur Python fait la même chose avec le filtre atempo de ffmpeg (même VITESSE).
+export const VITESSE = 1.1;
+
+export function accelerer(buffer, vitesse) {
+  if (vitesse === 1) return buffer;
+  const taux = buffer.sampleRate, nc = buffer.numberOfChannels;
+  const src = [...Array(nc)].map((_, c) => buffer.getChannelData(c));
+  const L = src[0].length;
+  const FEN = Math.round(0.04 * taux), HS = FEN >> 1, HA = HS * vitesse, TOL = Math.round(0.012 * taux);
+  const n = Math.floor(L / vitesse);
+  const out = [...Array(nc)].map(() => new Float32Array(n + FEN));
+  const hann = new Float32Array(FEN);
+  for (let i = 0; i < FEN; i++) hann[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / FEN);
+  const mono = nc > 1 ? src[0].map((v, i) => (v + src[1][i]) / 2) : src[0];
+  let pos = 0; // début du morceau d'entrée choisi précédemment
+  for (let k = 0; k * HS < n; k++) {
+    const vise = Math.round(k * HA);
+    let meilleur = Math.min(Math.max(vise, 0), Math.max(0, L - FEN));
+    if (k > 0) {
+      // la suite naturelle du morceau précédent : c'est à elle que le nouveau morceau doit ressembler
+      const suite = pos + HS;
+      let score = -Infinity;
+      for (let d = -TOL; d <= TOL; d += 2) {
+        const q = vise + d;
+        if (q < 0 || q + FEN > L || suite + HS > L) continue;
+        let s = 0;
+        for (let i = 0; i < HS; i += 6) s += mono[q + i] * mono[suite + i];
+        if (s > score) { score = s; meilleur = q; }
+      }
+    }
+    pos = meilleur;
+    const o = k * HS;
+    for (let c = 0; c < nc; c++) {
+      const a = src[c], b = out[c];
+      for (let i = 0; i < FEN && pos + i < L; i++) b[o + i] += a[pos + i] * hann[i];
+    }
+  }
+  const res = new AudioBuffer({ length: n, numberOfChannels: nc, sampleRate: taux });
+  for (let c = 0; c < nc; c++) res.getChannelData(c).set(out[c].subarray(0, n));
+  return res;
 }
 
 // pistes : [{ buffer: AudioBuffer, debut: secondes }]

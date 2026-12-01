@@ -48,6 +48,20 @@ LUFS = -16
 # Modèle ElevenLabs v3 (le plus naturel ; la v2 était trop monotone). Même réglage que public/js/reel/audio.js.
 MODELE_VOIX = "eleven_v3"
 REGLAGES_VOIX = {"stability": 0.5}
+# Débit de la voix : un peu plus vif, même hauteur (filtre atempo de ffmpeg). Même valeur que VITESSE
+# dans public/js/reel/audio.js (là-bas : recollage WSOLA maison, même résultat à l'oreille).
+VITESSE = 1.1
+
+
+def accelerer(chemin, dossier="reel/out/voix_rapides"):
+    """Copie WAV 48 kHz de la voix, jouée VITESSE fois plus vite sans changer la hauteur."""
+    if VITESSE == 1:
+        return chemin
+    os.makedirs(dossier, exist_ok=True)
+    sortie = os.path.join(dossier, os.path.splitext(os.path.basename(chemin))[0] + f"_x{VITESSE}.wav")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", chemin, "-af", f"aresample=48000,atempo={VITESSE}",
+                    "-c:a", "pcm_f32le", sortie], check=True)
+    return sortie
 
 
 # ---------- typographie ----------
@@ -344,7 +358,7 @@ def preparer(bloc_path, voix, sortie_dir="reel/out"):
     for i, s in enumerate(gardees):
         v = None
         if (s.get("voix") or "").strip() and voix:
-            v = voix[k]; k += 1
+            v = accelerer(voix[k]); k += 1
         duree = max(MINIMUM, duree_audio(v) + MARGE_VOIX if v else 0)
         if i == len(gardees) - 1:
             duree += BONUS_FINAL
