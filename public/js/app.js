@@ -1,5 +1,5 @@
 import { parseBloc, BlocError, versBloc } from "./bloc.js";
-import { chargerPolices, slideCanvas } from "./slide.js";
+import { chargerPolices, slideCanvas, typoFR } from "./slide.js";
 import { creerZip } from "./zip.js";
 import { creerReel, creerReelVerset } from "./reel/reel.js";
 import { storyCouverture, storySondage, fondEcran } from "./formats.js";
@@ -35,6 +35,16 @@ function message(msg) {
 
 const enBlob = (cv) => new Promise((ok) => cv.toBlob(ok, "image/png"));
 
+// ---------- le chemin : en-tête au nom de l'étude, étoiles qui s'allument ----------
+const HERO = { titre: "Quelle étude aujourd’hui\u202f?", sous: "Colle le texte de ChatGPT : l’appli prépare le carrousel, le Reel et les Stories." };
+function faite(id, oui = true) { $(id).classList.toggle("faite", oui); }
+function enTete(etude) {
+  if (!etude) { $("hero-titre").textContent = HERO.titre; $("hero-sous").textContent = HERO.sous; return; }
+  $("hero-titre").textContent = typoFR(etude.slides[0].titre);
+  const n = etude.slides.length;
+  $("hero-sous").textContent = `${etude.livre ? etude.livre + " : " : ""}${n} slides à vérifier, puis le Reel et les Stories.`;
+}
+
 const ARO = "etude-biblique:arobase";
 const arobase = () => { try { return localStorage.getItem(ARO) || ""; } catch { return ""; } };
 
@@ -58,6 +68,9 @@ async function creer(texte) {
   }
   if (moi !== generationCreer) return;
   etat = { etude, fichiers: [] };
+  enTete(etude);
+  ["etape-resultat", "etape-reel", "etape-plus"].forEach((id) => faite(id, false));
+  faite("etape-coller");
   await rendreCarrousel();
   try { localStorage.setItem(MEMOIRE, texte); } catch {}
   $("etape-resultat").hidden = false;
@@ -97,7 +110,7 @@ async function rendreCarrousel() {
   if (moi !== generationCarrousel) return; // un rendu plus récent a été demandé entre-temps
   $("apercu").replaceChildren(apercu);
   etat.fichiers = fichiers;
-  $("titre-resultat").textContent = `Ton carrousel ${etude.livre ? "· " + etude.livre : ""} (${n} slides)`;
+  $("titre-resultat").textContent = `Le carrousel, ${n} slide${n > 1 ? "s" : ""}`;
   const a = $("alertes");
   a.innerHTML = "";
   a.hidden = !alertes.length;
@@ -190,9 +203,9 @@ async function enregistrer(liste) {
     try {
       await navigator.share({ files });
       message("C'est fait ✓");
-      return;
+      return true;
     } catch (e) {
-      if (e.name === "AbortError") return; // elle a fermé la fenêtre : rien à dire
+      if (e.name === "AbortError") return false; // elle a fermé la fenêtre : rien à dire
     }
   }
   if (liste.length === 1) telecharger(liste[0].blob, liste[0].nom);
@@ -201,6 +214,7 @@ async function enregistrer(liste) {
     telecharger(creerZip(octets), `${slug(etat.etude.livre)}_carrousel.zip`);
   }
   message(liste.length === 1 ? "Image téléchargée ✓" : "Images téléchargées (fichier .zip) ✓");
+  return true;
 }
 
 async function copierLegende() {
@@ -230,9 +244,11 @@ $("btn-coller").addEventListener("click", async () => {
 });
 $("btn-creer").addEventListener("click", () => creer($("bloc").value));
 $("bloc").addEventListener("paste", () => setTimeout(() => creer($("bloc").value), 0));
-$("btn-enregistrer").addEventListener("click", () => etat && enregistrer(etat.fichiers));
+$("btn-enregistrer").addEventListener("click", async () => { if (etat && await enregistrer(etat.fichiers)) faite("etape-resultat"); });
 $("btn-legende").addEventListener("click", () => etat && copierLegende());
 $("btn-recommencer").addEventListener("click", () => {
+  enTete(null);
+  ["etape-coller", "etape-resultat", "etape-reel", "etape-plus"].forEach((id) => faite(id, false));
   $("etape-resultat").hidden = true;
   $("etape-plus").hidden = true;
   $("etape-reel").hidden = true;
@@ -355,6 +371,7 @@ async function lancerReel(type) {
     if (r.nouveaux.length) notes.push(`Nouveau personnage dessiné : ${r.nouveaux.join(", ")}.`);
     notes.push(...avertissements);
     texte("reel-message", notes.join(" "));
+    faite(type === "verset" ? "etape-plus" : "etape-reel");
     $("reel-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     console.error(e);
@@ -413,7 +430,7 @@ async function rendreFormats() {
   $("formats").replaceChildren(zone);
   formats = nouveaux;
 }
-$("btn-formats").addEventListener("click", () => formats.length && enregistrer(formats));
+$("btn-formats").addEventListener("click", async () => { if (formats.length && await enregistrer(formats)) faite("etape-plus"); });
 
 // ---------- galerie des personnages déjà dessinés ----------
 let galerieFaite = false;

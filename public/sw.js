@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v13";
+const VERSION = "v14";
 const FICHIERS = [
   "./",
   "index.html",
@@ -30,6 +30,8 @@ const FICHIERS = [
   "fonts/DejaVuSerif-Bold.ttf",
   "fonts/DejaVuSerif-Italic.ttf",
   "fonts/DejaVuSans.ttf",
+  "fonts/EBGaramond.woff2",
+  "fonts/EBGaramond-Italic.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
 ];
