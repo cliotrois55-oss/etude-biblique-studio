@@ -23,8 +23,12 @@ Le cahier des charges complet est dans `docs/cahier-des-charges.md`. Lis-le avan
 5. Rendre les scènes avec le moteur, les assembler, ajouter le son normalisé à −16 LUFS.
 6. Enregistrer le MP4 dans `reels/AAAA-MM-JJ_<livre>.mp4`, le pousser et me donner le fichier.
 
-## État de départ
-- `reel/reel_luc1.py` : moteur Python + Cairo + ffmpeg qui a produit le Reel Luc 1 du 1er décembre 2026 (scènes codées en dur). Première tâche : le généraliser pour qu'il lise un bloc et le générateur de personnages à pièces.
+## État actuel
+- `public/` : appli V1 (PWA statique). `js/bloc.js` lit le bloc, `js/slide.js` dessine les slides 1080×1350 (positions calées sur `exemples/luc1_slides/`), `js/app.js` gère l'écran (coller → aperçu → enregistrer / copier la légende). Polices DejaVu dans `public/fonts/`.
+- `tests/comparer.html` : test de non-régression visuelle. Lancer `python3 -m http.server 8765` à la racine puis ouvrir `http://localhost:8765/tests/comparer.html` : doit afficher « ✅ RÉUSSI » (chaque ligne à ±2 px de la référence). À relancer après toute modification de `slide.js`.
+- `.github/workflows/pages.yml` : publie `public/` sur GitHub Pages à chaque push sur `main` (Settings → Pages → Source : GitHub Actions).
+- `reel/reel.py` : moteur Reel généralisé (lit un bloc). `reel/bloc.py` = même lecture que `bloc.js`, `reel/dessin.py` = outils Cairo, `reel/personnages.py` = générateur de personnages à pièces. Exemple : `python3 reel/reel.py exemples/luc1_bloc.txt` (voix `exemples/luc1_voix_N.mp3` trouvées automatiquement) ; `--apercu 2@4` pour des PNG ; `--elevenlabs` pour générer les voix.
+- `personnages/*.json` : Zacharie, Marie, Gabriel (identiques à `reel_luc1.py`) ; tout personnage inconnu du bloc y est créé automatiquement depuis sa ligne `PERSO`.
+- `reel/reel_luc1.py` : moteur d'origine (scènes codées en dur), gardé comme référence.
 - `exemples/` : les 6 slides Luc 1 de référence, les 5 voix ElevenLabs et le bloc d'exemple.
 - `reels/` : le Reel Luc 1 validé, référence de style pour la vidéo.
-- `public/` : à créer (appli V1, voir section 9 du cahier des charges).

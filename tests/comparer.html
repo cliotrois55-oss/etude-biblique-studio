@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test — rendu identique à exemples/luc1_slides</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; background: #eee; }
+  .row { display: flex; gap: 8px; margin-bottom: 18px; align-items: flex-start; }
+  canvas, img { width: 300px; border: 1px solid #ccc; background: #fff; }
+  pre { margin: 0; font-size: 12px; }
+  #bilan { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="bilan">Calcul…</div>
+<div id="out"></div>
+<script type="module">
+import { parseBloc } from "../public/js/bloc.js";
+import { chargerPolices, slideCanvas, W, H, L } from "../public/js/slide.js";
+
+window.L = L;
+// Deux critères :
+// 1. chaque ligne d'encre (croix, étiquette, lignes de titre/texte, traits, référence, numéro) est au même
+//    endroit que dans la référence, à TOL px près (haut, bas, gauche, droite) — donc mêmes tailles,
+//    mêmes coupures de lignes, mêmes positions ;
+// 2. écart moyen par pixel ≤ SEUIL (l'anti-crénelage du navigateur et le JPEG laissent ~3).
+const SEUIL = 4.5;
+const TOL = 2;
+
+function bandes(data) {
+  const out = []; let s = null, x0 = 1e9, x1 = -1, vide = 0;
+  for (let y = 60; y < 1300; y++) {
+    let enc = false;
+    for (let x = 62; x < 1018; x++) {
+      const p = (y * W + x) * 4;
+      if (Math.abs(data[p] - 247) + Math.abs(data[p + 1] - 243) + Math.abs(data[p + 2] - 238) > 60) {
+        enc = true; if (x < x0) x0 = x; if (x > x1) x1 = x;
+      }
+    }
+    if (enc) { if (s === null) s = y; vide = 0; }
+    else if (s !== null && ++vide > 3) { out.push([s, y - vide, x0, x1]); s = null; x0 = 1e9; x1 = -1; vide = 0; }
+  }
+  return out;
+}
+function comparerBandes(a, b) {
+  if (a.length !== b.length) return `nombre de lignes : réf ${a.length}, nous ${b.length}`;
+  for (let i = 0; i < a.length; i++)
+    for (let k = 0; k < 4; k++)
+      if (Math.abs(a[i][k] - b[i][k]) > TOL) return `ligne ${i + 1} : réf ${a[i].join(",")} / nous ${b[i].join(",")}`;
+  return "";
+}
+
+function pixels(src) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"); x.drawImage(src, 0, 0); return x.getImageData(0, 0, W, H).data;
+}
+function charger(url) {
+  return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+}
+
+async function lancer() {
+  await chargerPolices("../public/fonts/");
+  const etude = parseBloc(await (await fetch("../exemples/luc1_bloc.txt")).text());
+  const out = document.getElementById("out"); out.innerHTML = "";
+  const res = [];
+  for (let i = 0; i < etude.slides.length; i++) {
+    const ref = await charger(`../exemples/luc1_slides/slide_${String(i + 1).padStart(2, "0")}.jpg`);
+    const mine = slideCanvas(etude.slides[i], i, etude.slides.length);
+    const a = pixels(ref), b = pixels(mine);
+    const diff = document.createElement("canvas"); diff.width = W; diff.height = H;
+    const dx = diff.getContext("2d"); const d = dx.createImageData(W, H);
+    let tot = 0; const rows = new Float64Array(H);
+    for (let p = 0; p < a.length; p += 4) {
+      const e = (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2])) / 3;
+      tot += e; rows[(p / 4 / W) | 0] += e;
+      // rouge = encre seulement dans la référence, bleu = seulement chez nous
+      const la = a[p] + a[p + 1] + a[p + 2], lb = b[p] + b[p + 1] + b[p + 2];
+      d.data[p] = 255 - (lb < la - 60 ? 0 : Math.min(255, e * 3));
+      d.data[p + 1] = 255 - Math.min(255, e * 3);
+      d.data[p + 2] = 255 - (la < lb - 60 ? 0 : Math.min(255, e * 3));
+      d.data[p + 3] = 255;
+    }
+    dx.putImageData(d, 0, 0);
+    const moy = tot / (W * H);
+    const ba = bandes(a), bb = bandes(b);
+    const pb = comparerBandes(ba, bb);
+    const ok = moy <= SEUIL && !pb;
+    res.push({ moy, ok, pb });
+    const row = document.createElement("div"); row.className = "row";
+    ref.title = "référence"; mine.title = "notre rendu"; diff.title = "différence";
+    const info = document.createElement("pre");
+    info.textContent = `slide ${i + 1} : ${ok ? "OK" : "DIFFÉRENT"}\nécart moyen ${moy.toFixed(2)}\n${pb || `${ba.length} lignes, toutes à ±${TOL} px`}\n\nréf / nous (haut,bas,gauche,droite)\n` +
+      ba.map((l, k) => `${l.join(",")}  /  ${(bb[k] || []).join(",")}`).join("\n");
+    row.append(ref, mine, diff, info); out.append(row);
+  }
+  const ok = res.every((r) => r.ok);
+  document.getElementById("bilan").textContent =
+    `${ok ? "✅ RÉUSSI" : "❌ ÉCHEC"} — écarts moyens : ${res.map((r) => r.moy.toFixed(2)).join(" · ")} (seuil ${SEUIL}) ; ` +
+    (res.filter((r) => r.pb).map((r) => r.pb).join(" ; ") || `toutes les lignes à ±${TOL} px`);
+  window.resultat = { ok, res };
+  return window.resultat;
+}
+window.lancer = lancer;
+lancer();
+</script>
+</body>
+</html>

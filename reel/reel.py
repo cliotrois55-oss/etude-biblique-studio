@@ -1,0 +1,426 @@
+"""Moteur Reel : bloc ===ETUDE=== → MP4 1080×1920 (H.264, 30 i/s, son à −16 LUFS).
+
+Généralisation de reel_luc1.py : les scènes ne sont plus codées en dur, elles sont composées
+à partir des slides du bloc (étiquette, titre, référence, personnages et leurs humeurs,
+citations « … » de la VOIX en bulles, phrase FR/EN en sous-titres).
+
+Utilisation (depuis la racine du dépôt) :
+  python3 reel/reel.py exemples/luc1_bloc.txt                       # voix trouvées à côté du bloc
+  python3 reel/reel.py bloc.txt --voix v1.mp3 v2.mp3 …               # voix fournies (une par slide avec VOIX)
+  python3 reel/reel.py bloc.txt --elevenlabs                         # génère les voix (ELEVENLABS_API_KEY)
+  python3 reel/reel.py bloc.txt --apercu 1@3.5 2@5                    # images PNG : scène@seconde
+Dépendances : pycairo, ffmpeg/ffprobe, polices DejaVu installées (public/fonts/).
+"""
+import argparse
+import datetime
+import glob
+import json
+import math
+import os
+import platform
+import re
+import subprocess
+import sys
+import unicodedata
+import urllib.request
+from multiprocessing import get_context
+
+import cairo
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+sys.path.insert(0, ICI)
+
+from bloc import parse_bloc  # noqa: E402
+from dessin import (BG, BROWN, FPS, H, HEART, LINE, MUTED, SANS, SERIF, W, big_symbol, bubble,  # noqa: E402
+                    captions, chrome, clamp, ctext, ease_back, ease_out, fade_text, font, heart, prog,
+                    rrect, sparkles, wrap, pop, nb_lignes)
+import personnages  # noqa: E402
+
+SLOW = 0.72            # l'animation avance à 72 % du temps réel (rythme calme du Reel validé)
+FONDU = 0.45           # fondu entre scènes (s)
+MARGE_VOIX = 1.0       # durée de scène = voix + ~1 s (dont 0,4 s avant la voix)
+DEBUT_VOIX = 0.4       # la voix commence 0,4 s après le début de la scène (comme le Reel validé)
+MINIMUM = 7.0          # durée minimale d'une scène (avec ou sans voix)
+BONUS_FINAL = 1.5      # la dernière scène dure un peu plus pour le bouton « Enregistre »
+LUFS = -16
+
+
+# ---------- typographie ----------
+def typo_fr(s):
+    s = s.replace("'", "’").replace("...", "…")
+    s = re.sub(r" +([:;!?»])", " \\1", s)
+    return re.sub(r"« +", "« ", s)
+
+
+def typo_en(s):
+    s = s.replace("'", "’").replace("...", "…")
+    return re.sub(r'"([^"]*)"', "“\\1”", s)
+
+
+def typo_ref(s):
+    return re.sub(r"(\d)\s*-\s*(\d)", r"\1–\2", s).replace("'", "’")
+
+
+def slug(s):
+    s = "".join(c for c in unicodedata.normalize("NFD", s or "") if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", "", s.lower()) or "etude"
+
+
+def phrases(t):
+    return [p.strip() for p in re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ«“\"])", t) if p.strip()]
+
+
+# Petits mots devant lesquels on aime couper un titre (même règle que public/js/slide.js).
+CHARNIERES = {"et", "ou", "mais", "qui", "que", "qu’il", "qu’elle", "à", "au", "aux", "de", "du", "des", "pour",
+              "dans", "avec", "sans", "sur", "par", "en", "ni", "car", "comme", "quand", "si", "parce", "lorsque", "où"}
+
+
+def couper_titre(ctx, texte, size, maxw):
+    """Coupe après une phrase (« Deux annonces. / Deux réactions. ») sinon au plus équilibré."""
+    font(ctx, SERIF, size, bold=True)
+    w = lambda s: ctx.text_extents(s).x_advance
+    mots = texte.split(" ")
+    if w(texte) <= maxw and not re.search(r"[.…!?]\s+\S", texte):
+        return [texte]
+    best = None
+    for i in range(1, len(mots)):
+        a, b = " ".join(mots[:i]), " ".join(mots[i:])
+        if w(a) > maxw or w(b) > maxw:
+            continue
+        score = abs(w(a) - w(b))
+        if re.search(r"[.…!?]$", a):
+            score -= 2000
+        elif re.search(r"[,;:]$", a):
+            score -= 1000
+        elif mots[i].lower() in CHARNIERES:
+            score -= 500
+        if best is None or score < best[0]:
+            best = (score, [a, b])
+    return best[1] if best else wrap(ctx, texte, maxw)
+
+
+# ---------- composition d'une scène ----------
+def _perso(ctx, x, y, spec, s, t, humeur="neutre"):
+    personnages.dessiner(ctx, spec, x, y, s, t, humeur=humeur)
+
+
+def _tete_haut(spec, y, s):
+    t = spec["tete"]
+    return y - (abs(t["y"]) + t["ry"]) * s * spec.get("echelle", 1.0)
+
+
+class Scene:
+    def __init__(self, slide, n_slide, specs, final, duree, mesure):
+        self.slide, self.final, self.duree = slide, final, duree
+        self.label = typo_fr(slide["etiquette"] or "").upper()
+        self.ref = typo_ref(slide["ref"] or "")
+        voix = slide.get("voix") or ""
+        persos = [(p, specs[p["id"]]) for p in slide["persos"] if p["id"] in specs]
+        if len(persos) > 3:
+            print(f"⚠️  « {slide['etiquette']} » : 3 personnages maximum par scène, "
+                  f"{', '.join(p['id'] for p, _ in persos[3:])} ignoré(s).", file=sys.stderr)
+            persos = persos[:3]
+        self.persos = persos
+
+        # bulles : citations « … » de la voix, dites par le personnage qui réagit
+        citations = re.findall(r"«\s*(.+?)\s*»", voix) if persos else []
+        orateur = next((i for i, (p, sp) in enumerate(persos) if p["humeur"] != "neutre"), None)
+        if orateur is None:
+            orateur = next((i for i, (p, sp) in enumerate(persos) if sp["mouvement"]["type"] != "flotte"), 0)
+        self.bulles = [(f"« {typo_fr(c)} »", orateur, 1.3 + 1.9 * k) for k, c in enumerate(citations[:2])]
+
+        # titre (pas de titre quand il y a des bulles : elles prennent la place)
+        self.titre, self.taille_titre = [], 82
+        if not self.bulles:
+            for size in (82, 76, 70, 64, 58, 52):
+                lignes = couper_titre(mesure, typo_fr(slide["titre"]), size, 960)
+                if len(lignes) <= 2:
+                    break
+            self.titre, self.taille_titre = lignes[:3], size
+
+        # placement des personnages (repère décalé de −60 px comme le Reel validé)
+        n = len(persos)
+        if n == 1:
+            pos, ech = [(540, 1200)], 1.05
+        elif n == 2:
+            pos, ech = [(300, 1200), (780, 1200)], 1.0 if not self.bulles else 1.05
+        else:
+            pos, ech = [(250, 1200), (540, 1110), (830, 1200)], 0.82
+        self.places = []
+        t0 = 0.9 if self.titre else 0.2
+        for i, ((p, sp), (x, y)) in enumerate(zip(persos, pos)):
+            if sp["mouvement"]["type"] == "flotte" and n <= 2:
+                y -= 50
+            self.places.append((x, y, ech, t0 + 0.4 * i))
+
+        # sous-titres : la phrase FR la plus courte et sa traduction
+        # (2 lignes max chacune, sinon pas de sous-titres : ils mordraient sur la référence)
+        fr, en = phrases(typo_fr(slide["fr"])), phrases(typo_en(slide["en"]))
+        self.sous_titres = ("", "")
+        if len(fr) == len(en) and fr:
+            k = min(range(len(fr)), key=lambda i: len(fr[i]))
+            if nb_lignes(mesure, fr[k], SERIF, 44, 860) <= 2 and nb_lignes(mesure, en[k], SERIF, 34, 860, italic=True) <= 2:
+                self.sous_titres = (fr[k], en[k])
+        fin_bulles = self.bulles[-1][2] + 0.7 if self.bulles else 0
+        self.t_sous_titres = max(2.4 if self.titre else 1.8, fin_bulles)
+
+    def humeur(self, i, t):
+        p, _ = self.persos[i]
+        for (_, k, debut) in self.bulles:
+            if k == i:
+                return p["humeur"] if t > debut else "neutre"
+        return p["humeur"]
+
+    def dessiner(self, ctx, t):
+        chrome(ctx, self.label, t, self.ref)
+        if self.final:
+            g = prog(t, 0.0, 1.2)
+            if g > 0:
+                gr = cairo.RadialGradient(W / 2, 940, 40, W / 2, 940, 520)
+                gr.add_color_stop_rgba(0, 1, 0.92, 0.70, 0.5 * g); gr.add_color_stop_rgba(1, 1, 0.92, 0.70, 0)
+                ctx.set_source(gr); ctx.paint()
+        size = self.taille_titre
+        for i, ligne in enumerate(self.titre):
+            fade_text(ctx, t, 0.1 + 0.6 * i, ligne, W / 2, 455 + i * size * 1.28, SERIF, size, BROWN, bold=True, maxw=1000)
+
+        ctx.save(); ctx.translate(0, -60)
+        for i, ((p, sp), (x, y, s, debut)) in enumerate(zip(self.persos, self.places)):
+            pop(ctx, t, debut, x, y, _perso, sp, s, t, humeur=self.humeur(i, t))
+        if len(self.persos) == 2 and self.titre and not self.final:
+            p = prog(t, 0.9, 0.6)
+            if p > 0 and any(pp["humeur"] != "neutre" for pp, _ in self.persos):
+                ctx.set_source_rgba(*LINE, p); ctx.set_line_width(3)
+                ctx.move_to(W / 2, 760); ctx.line_to(W / 2, 760 + 450 * ease_out(p)); ctx.stroke()
+        for i, ((p, sp), (x, y, s, debut)) in enumerate(zip(self.persos, self.places)):
+            h = self.humeur(i, t)
+            if h == "neutre":
+                continue
+            haut = _tete_haut(sp, y, s)
+            sx = min(980, x + 130) if x < W / 2 else min(980, x + 120)
+            d = debut + 1.0 if not self.bulles else next((b[2] for b in self.bulles if b[1] == i), debut) + 0.2
+            if h == "doute":
+                big_symbol(ctx, t, d, "?", sx, haut + 10, 85)
+            elif h == "surprise":
+                big_symbol(ctx, t, d, "!", sx, haut + 10, 85)
+            else:  # joie, priere
+                for k, (hx, hy) in enumerate([(sx, haut + 130), (sx + 60, haut + 50), (sx - 25, haut)]):
+                    pk = prog(t, d + k * 0.25, 0.5)
+                    if pk > 0:
+                        heart(ctx, min(1000, hx), hy - max(0, t - d) * 10, 1.4 * ease_back(pk), HEART, pk * 0.9)
+        for texte, k, debut in self.bulles:
+            x, y, s, _ = self.places[k]
+            cx = min(max(x + (70 if x < W / 2 else -50), 330), 750)
+            cy = 560 + 80 * self.bulles.index((texte, k, debut))
+            bubble(ctx, t, debut, texte, cx, cy, x, _tete_haut(self.persos[k][1], y, s) - 30, w=520, italic=True)
+        if self.final:
+            sparkles(ctx, t, [(170, 720, 26), (920, 700, 30), (330, 860, 18), (760, 830, 20),
+                              (540, 650, 22), (980, 950, 16), (110, 980, 18)], 1.0)
+        ctx.restore()
+
+        if self.sous_titres[0]:
+            captions(ctx, t, self.t_sous_titres, *self.sous_titres)
+        if self.final:
+            p = prog(t, self.t_sous_titres + 1.8, 0.6)
+            if p > 0:
+                ctx.save(); rrect(ctx, W / 2 - 300, 1580 + (1 - p) * 20, 600, 74, 37)
+                ctx.set_source_rgba(*BROWN, p); ctx.fill(); ctx.restore()
+                ctext(ctx, "Enregistre pour méditer  ♡", W / 2, 1628 + (1 - p) * 20, SANS, 30, BG, alpha=p, maxw=900)
+
+
+# ---------- plan du Reel ----------
+def duree_audio(chemin):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", chemin],
+                         capture_output=True, text=True, check=True).stdout
+    return float(json.loads(out)["format"]["duration"])
+
+
+def preparer(bloc_path, voix, sortie_dir="reel/out"):
+    with open(bloc_path, encoding="utf-8") as f:
+        etude = parse_bloc(f.read())
+    specs, nouveaux = {}, []
+    descriptions = {p["id"]: p for p in etude["personnages"]}
+    ids = {p["id"] for s in etude["slides"] for p in s["persos"]}
+    for id_ in sorted(ids):
+        d = descriptions.get(id_, {"id": id_, "nom": id_.capitalize(), "type": "homme"})
+        specs[id_], neuf = personnages.obtenir(d)
+        if neuf:
+            nouveaux.append(id_)
+
+    # une scène par slide qui a une voix ou des personnages (sinon elle n'apporte rien en vidéo)
+    gardees = [s for s in etude["slides"] if (s.get("voix") or "").strip() or s["persos"]]
+    avec_voix = [s for s in gardees if (s.get("voix") or "").strip()]
+    if voix and len(voix) != len(avec_voix):
+        raise SystemExit(f"Il faut {len(avec_voix)} fichiers voix (un par slide avec VOIX), j'en ai {len(voix)}.")
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 10, 10)
+    mesure = cairo.Context(surf)
+    scenes, pistes, debut, k = [], [], 0.0, 0
+    for i, s in enumerate(gardees):
+        v = None
+        if (s.get("voix") or "").strip() and voix:
+            v = voix[k]; k += 1
+        duree = max(MINIMUM, duree_audio(v) + MARGE_VOIX if v else 0)
+        if i == len(gardees) - 1:
+            duree += BONUS_FINAL
+        duree = round(duree * FPS) / FPS
+        scenes.append(Scene(s, len(gardees), specs, i == len(gardees) - 1, duree, mesure))
+        if v:
+            pistes.append((v, debut + DEBUT_VOIX))
+        debut += duree
+    return etude, scenes, pistes, nouveaux
+
+
+# ---------- rendu ----------
+PLAN = None
+
+
+def _init(bloc_path, voix):
+    global PLAN
+    os.chdir(RACINE)
+    PLAN = preparer(bloc_path, voix)
+
+
+def frame(scenes, i, t):
+    sc = scenes[i]
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+    ctx = cairo.Context(surf)
+    ctx.set_source_rgb(*BG); ctx.paint()
+    rrect(ctx, 50, 50, W - 100, H - 100, 14)
+    ctx.set_source_rgb(*LINE); ctx.set_line_width(3); ctx.stroke()
+    ctx.push_group()
+    sc.dessiner(ctx, t * SLOW)
+    ctx.pop_group_to_source()
+    a = 1.0
+    if i > 0: a = min(a, t / FONDU)
+    if i < len(scenes) - 1: a = min(a, (sc.duree - t) / FONDU)
+    ctx.paint_with_alpha(clamp(a))
+    surf.flush()
+    return surf
+
+
+def render_scene(i):
+    scenes = PLAN[1]
+    n = round(scenes[i].duree * FPS)
+    tmp, out = f"reel/out/s{i}.tmp.mp4", f"reel/out/s{i}.mp4"
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra",
+                          "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "18",
+                          "-preset", "veryfast", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
+    for k in range(n):
+        p.stdin.write(bytes(frame(scenes, i, k / FPS).get_data()))
+    p.stdin.close()
+    if p.wait() != 0:
+        raise RuntimeError(f"ffmpeg a échoué pour la scène {i + 1}")
+    os.replace(tmp, out)
+    return i
+
+
+def assembler(scenes, pistes, sortie):
+    with open("reel/out/list.txt", "w") as f:
+        for i in range(len(scenes)):
+            f.write(f"file 's{i}.mp4'\n")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", "reel/out/list.txt",
+                    "-c", "copy", "reel/out/video.mp4"], check=True)
+    total = sum(s.duree for s in scenes)
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", "reel/out/video.mp4"]
+    for chemin, _ in pistes:
+        cmd += ["-i", chemin]
+    if pistes:
+        parts = [f"[{k + 1}:a]aresample=48000,adelay={int(d * 1000)}:all=1[a{k}]" for k, (_, d) in enumerate(pistes)]
+        mix = "".join(f"[a{k}]" for k in range(len(pistes)))
+        filt = ";".join(parts) + f";{mix}amix=inputs={len(pistes)}:normalize=0,apad," \
+               f"loudnorm=I={LUFS}:TP=-1.5:LRA=11,aresample=48000[a]"
+        cmd += ["-filter_complex", filt, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "192k"]
+    else:
+        cmd += ["-map", "0:v"]
+    cmd += ["-c:v", "copy", "-t", f"{total:.3f}", "-movflags", "+faststart", sortie]
+    subprocess.run(cmd, check=True)
+
+
+# ---------- voix ElevenLabs ----------
+def voix_elevenlabs(etude, dossier):
+    cle = os.environ.get("ELEVENLABS_API_KEY")
+    if not cle:
+        raise SystemExit("Pas de voix fournies et la variable ELEVENLABS_API_KEY n'est pas définie.")
+    voice_id = os.environ.get("ELEVENLABS_VOICE_ID")
+    if not voice_id:
+        req = urllib.request.Request("https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": cle})
+        voices = json.load(urllib.request.urlopen(req))["voices"]
+        voice_id = next((v["voice_id"] for v in voices if v["name"].lower().startswith("lise")), None)
+        if not voice_id:
+            raise SystemExit("Voix « Lise » introuvable dans ton compte ElevenLabs : ajoute-la à tes voix "
+                             "ou définis ELEVENLABS_VOICE_ID.")
+    os.makedirs(dossier, exist_ok=True)
+    chemins = []
+    for k, s in enumerate([s for s in etude["slides"] if (s.get("voix") or "").strip()]):
+        chemin = os.path.join(dossier, f"voix_{k + 1}.mp3")
+        corps = json.dumps({"text": s["voix"], "model_id": "eleven_multilingual_v2"}).encode()
+        req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}", data=corps,
+                                     headers={"xi-api-key": cle, "Content-Type": "application/json",
+                                              "Accept": "audio/mpeg"})
+        with urllib.request.urlopen(req) as r, open(chemin, "wb") as f:
+            f.write(r.read())
+        chemins.append(chemin)
+    return chemins
+
+
+def voix_a_cote(bloc_path):
+    base = re.sub(r"_bloc$", "", os.path.splitext(bloc_path)[0])
+    trouvees = glob.glob(f"{base}_voix_*.mp3")
+    return sorted(trouvees, key=lambda p: int(re.search(r"_voix_(\d+)\.mp3$", p).group(1)))
+
+
+def verifier_polices():
+    if platform.system() != "Darwin":
+        return
+    dossiers = [os.path.expanduser("~/Library/Fonts"), "/Library/Fonts"]
+    if not any(os.path.exists(os.path.join(d, "DejaVuSerif.ttf")) for d in dossiers):
+        print("⚠️  Polices DejaVu non installées : copie public/fonts/*.ttf dans ~/Library/Fonts.", file=sys.stderr)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("bloc")
+    ap.add_argument("--voix", nargs="*", help="MP3 dans l'ordre des slides qui ont une VOIX")
+    ap.add_argument("--elevenlabs", action="store_true", help="générer les voix avec ElevenLabs")
+    ap.add_argument("--sortie", help="chemin du MP4 (défaut : reels/AAAA-MM-JJ_<livre>.mp4)")
+    ap.add_argument("--apercu", nargs="*", help="scène@seconde (scène numérotée à partir de 1)")
+    ap.add_argument("--processus", type=int, default=2)
+    a = ap.parse_args()
+
+    os.chdir(RACINE)
+    verifier_polices()
+    os.makedirs("reel/out", exist_ok=True)
+    bloc_path = os.path.relpath(os.path.abspath(a.bloc), RACINE) if os.path.exists(a.bloc) else a.bloc
+    with open(bloc_path, encoding="utf-8") as f:
+        etude = parse_bloc(f.read())
+
+    if a.voix:
+        voix = a.voix
+    elif a.elevenlabs:
+        voix = voix_elevenlabs(etude, "reel/out/voix")
+    else:
+        voix = voix_a_cote(bloc_path)
+    etude, scenes, pistes, nouveaux = preparer(bloc_path, voix)
+    for id_ in nouveaux:
+        print(f"Nouveau personnage créé : personnages/{id_}.json")
+    print(f"{len(scenes)} scènes : " + ", ".join(f"{s.duree:.1f} s" for s in scenes)
+          + f" — total {sum(s.duree for s in scenes):.1f} s, {len(pistes)} voix")
+
+    if a.apercu is not None:
+        for spec in a.apercu:
+            i, t = spec.split("@")
+            chemin = f"reel/out/apercu_{i}_{t}.png"
+            frame(scenes, int(i) - 1, float(t)).write_to_png(chemin)
+            print(chemin)
+        return
+
+    with get_context("spawn").Pool(a.processus, initializer=_init, initargs=(bloc_path, voix)) as pool:
+        pool.map(render_scene, range(len(scenes)))
+    sortie = a.sortie or f"reels/{datetime.date.today():%Y-%m-%d}_{slug(etude['livre'])}.mp4"
+    os.makedirs(os.path.dirname(sortie) or ".", exist_ok=True)
+    assembler(scenes, pistes, sortie)
+    print(f"Reel prêt : {sortie}")
+
+
+if __name__ == "__main__":
+    main()
