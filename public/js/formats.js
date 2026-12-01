@@ -6,7 +6,7 @@ import {
 } from "./reel/dessin.js";
 import { dessiner as dessinerPerso } from "./reel/personnages.js";
 import { couperTitre, typoFr, typoRef } from "./reel/scenes.js";
-import { dessinerDecor, trouverDecor } from "./reel/decors.js";
+import { dessinerDecor, dessinerDevant, trouverDecor } from "./reel/decors.js";
 
 function fond(ctx, cadre = true) {
   ctx.set_source_rgb(...BG); ctx.paint();
@@ -62,8 +62,10 @@ export function storyCouverture(etude, specs, options = {}) {
   ctext(ctx, "✝", W / 2, 330, SANS, 52, MUTED);
   ctext(ctx, "NOUVELLE ÉTUDE", W / 2, 400, SANS, 30, MUTED, { spacing: 3 });
   const fin = titre(ctx, typoFr(s.titre), 540);
-  if (decor) dessinerDecor(ctx, options.decors, decor, 1.2, { x: 90, y: fin + 60, w: 900, h: 1290 - (fin + 60) });
+  const fen = { x: 90, y: fin + 60, w: 900, h: 1290 - (fin + 60) };
+  if (decor) dessinerDecor(ctx, options.decors, decor, 1.2, fen);
   persos(ctx, s.persos, specs, decor ? 1200 : Math.max(1220, fin + 560), 1.0);
+  if (decor) dessinerDevant(ctx, options.decors, decor, 1.2, fen);
   const fr = phrases(typoFr(s.fr));
   const court = fr.length ? fr.reduce((a, b) => (b.length < a.length ? b : a)) : "";
   if (court) ctext(ctx, court, W / 2, 1380, SERIF, 40, BROWN, { maxw: 880 });

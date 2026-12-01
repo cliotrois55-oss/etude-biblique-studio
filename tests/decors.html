@@ -19,7 +19,7 @@ import { chargerPolices } from "../public/js/slide.js";
 import { Cairo } from "../public/js/reel/cairo.js";
 import { BG } from "../public/js/reel/dessin.js";
 import { dessiner as dessinerPerso } from "../public/js/reel/personnages.js";
-import { dessinerDecor, chargerDecors } from "../public/js/reel/decors.js";
+import { dessinerDecor, dessinerDevant, chargerDecors } from "../public/js/reel/decors.js";
 
 const T = 1.3, SEUIL = 3;
 const charger = (url) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url + "?" + Date.now(); });
@@ -37,6 +37,7 @@ for (const id of Object.keys(decors)) {
   dessinerPerso(ctx, zach, 300, 1200, 1.0, T);
   dessinerPerso(ctx, marie, 780, 1200, 1.0, T);
   ctx.restore();
+  dessinerDevant(ctx, decors, id, T);
   const ref = await charger(`../reel/out/decor_${id}.png`);
   const c2 = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
   const x2 = c2.getContext("2d"); x2.drawImage(ref, 0, 0);

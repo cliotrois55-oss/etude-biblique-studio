@@ -512,22 +512,33 @@ def charger():
         return json.load(f)
 
 
-def dessiner_decor(ctx, decors, id_, t, rect=None):
-    """Dessine le décor `id_` dans `rect` (par défaut la fenêtre du Reel). Renvoie False s'il n'existe pas."""
-    rect = rect or FEN
-    d = (decors or {}).get(id_)
-    if not d:
-        return False
+def _executer(ctx, liste, t, rect):
     k = rect["w"] / FEN["w"]
     ctx.save()
     rrect(ctx, rect["x"], rect["y"], rect["w"], rect["h"], rect.get("r", FEN["r"])); ctx.clip()
     # aligné par le bas : le sol et les personnages restent en place, le haut du ciel est coupé si la fenêtre est plus basse
     ctx.translate(rect["x"] - FEN["x"] * k, rect["y"] + rect["h"] - (FEN["y"] + FEN["h"]) * k); ctx.scale(k, k)
-    for op, *args in d["ops"]:
+    for op, *args in liste:
         f = OPS.get(op)
         if f:
             f(ctx, t, *args)
     ctx.restore()
+
+
+def dessiner_devant(ctx, decors, id_, t, rect=None):
+    """Premier plan du décor (« devant » : moutons, plantes…), dessiné APRÈS les personnages."""
+    d = (decors or {}).get(id_)
+    if d and d.get("devant"):
+        _executer(ctx, d["devant"], t, rect or FEN)
+
+
+def dessiner_decor(ctx, decors, id_, t, rect=None):
+    """Dessine le décor `id_` (arrière-plan) dans `rect` (par défaut la fenêtre du Reel)."""
+    rect = rect or FEN
+    d = (decors or {}).get(id_)
+    if not d:
+        return False
+    _executer(ctx, d["ops"], t, rect)
     rrect(ctx, rect["x"], rect["y"], rect["w"], rect["h"], rect.get("r", FEN["r"]))
     ctx.set_source_rgba(0.84, 0.80, 0.75, 1); ctx.set_line_width(3); ctx.stroke()
     return True

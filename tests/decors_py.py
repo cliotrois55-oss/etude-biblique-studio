@@ -24,6 +24,7 @@ def image(id_, avec_persos=True):
         P.dessiner(c, P.charger("zacharie"), 300, 1200, 1.0, T)
         P.dessiner(c, P.charger("marie"), 780, 1200, 1.0, T)
         c.restore()
+        D.dessiner_devant(c, D.charger(), id_, T)
     s.flush()
     return s
 

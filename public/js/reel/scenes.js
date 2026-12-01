@@ -4,7 +4,7 @@ import {
   ease_back, ease_out, fade_text, font, heart, nb_lignes, pop, prog, rrect, sparkles, wrap,
 } from "./dessin.js";
 import { dessiner as dessinerPerso } from "./personnages.js";
-import { dessinerDecor, trouverDecor, FEN } from "./decors.js";
+import { dessinerDecor, dessinerDevant, trouverDecor, FEN } from "./decors.js";
 
 export const SLOW = 0.72;        // l'animation avance à 72 % du temps réel
 export const FONDU = 0.45;       // fondu entre scènes (s)
@@ -51,6 +51,20 @@ function teteHaut(spec, y, s) {
 
 // Bouton de fin du Reel : la phrase PARTAGE du bloc, sinon une des phrases par défaut (choisie d'après le livre).
 const APPELS = ["Enregistre pour méditer  ♡", "Envoie-le à quelqu'un qui en a besoin  ↗", "Partage-le à une personne qui compte pour toi  ↗"];
+// Bouton de fin : une ligne si elle tient, sinon deux lignes équilibrées (coupure stable entre les deux moteurs).
+export function lignesAppel(ctx, texte) {
+  font(ctx, SANS, 30);
+  if (ctx.text_extents(texte).x_advance <= 760) return [texte];
+  const mots = texte.split(" ");
+  let best = null;
+  for (let i = 1; i < mots.length; i++) {
+    const a = mots.slice(0, i).join(" "), b = mots.slice(i).join(" ");
+    const e = Math.abs(ctx.text_extents(a).x_advance - ctx.text_extents(b).x_advance);
+    if (!best || e < best[0]) best = [e, [a, b]];
+  }
+  return best ? best[1] : [texte];
+}
+
 export function appelPartage(etude) {
   if ((etude.partage || "").trim()) return typoFr(etude.partage.trim());
   const n = [...(etude.livre || "")].reduce((s, c) => s + c.codePointAt(0), 0);
@@ -177,6 +191,7 @@ export class Scene {
       const h = this.humeur(i, t), b = this.bouche(i, tr);
       pop(ctx, t, debut, x, y, () => dessinerPerso(ctx, sp, x, y, s, t, h, 1.0, b));
     });
+    if (this.decor) { ctx.save(); ctx.translate(0, 60); dessinerDevant(ctx, this.decors, this.decor, t); ctx.restore(); }
     if (this.persos.length === 2 && this.titre.length && !this.final) {
       const p = prog(t, 0.9, 0.6);
       if (p > 0 && this.persos.some(([pp]) => pp.humeur !== "neutre")) {
@@ -216,8 +231,7 @@ export class Scene {
     if (this.final) {
       const p = prog(t, this.tSousTitres + 1.8, 0.6);
       if (p > 0) {
-        font(ctx, SANS, 30);
-        const lignes = wrap(ctx, this.appel, 860).slice(0, 2);
+        const lignes = lignesAppel(ctx, this.appel);
         const larg = Math.max(600, ...lignes.map((l) => ctx.text_extents(l).x_advance + 90));
         const h = 74 + (lignes.length - 1) * 40;
         ctx.save(); rrect(ctx, W / 2 - larg / 2, 1580 + (1 - p) * 20, larg, h, 37);
@@ -313,7 +327,8 @@ export class SceneVerset {
     tr = tr ?? t / SLOW;
     chrome(ctx, this.label, t, this.ref);
     const basVerset = this.y0 + (this.mots.length ? this.mots[this.mots.length - 1].ligne : 0) * this.taille * 1.28 + 40;
-    if (this.decor) dessinerDecor(ctx, this.decors, this.decor, t, { x: FEN.x, y: Math.max(FEN.y, basVerset), w: FEN.w, h: FEN.y + FEN.h - Math.max(FEN.y, basVerset) });
+    this.fenetre = { x: FEN.x, y: Math.max(FEN.y, basVerset), w: FEN.w, h: FEN.y + FEN.h - Math.max(FEN.y, basVerset) };
+    if (this.decor) dessinerDecor(ctx, this.decors, this.decor, t, this.fenetre);
     const g = prog(t, 0.0, 1.2);
     if (g > 0) {
       ctx.set_source(ctx.radial_gradient(W / 2, 1000, 40, W / 2, 1000, 560, [[0, 1, 0.92, 0.70, 0.5 * g], [1, 1, 0.92, 0.70, 0]]));
@@ -336,12 +351,12 @@ export class SceneVerset {
         b = this.voix.env[Math.floor((tr - DEBUT_VOIX) * 30)] || 0;
       pop(ctx, t, 0.3 + 0.3 * i, pos[i], y, () => dessinerPerso(ctx, sp, pos[i], y, n === 3 ? 0.7 : 0.8, t, p.humeur, 1.0, b));
     });
+    if (this.decor) { ctx.save(); ctx.translate(0, 60); dessinerDevant(ctx, this.decors, this.decor, t, this.fenetre); ctx.restore(); }
     sparkles(ctx, t, [[170, 760, 26], [920, 740, 30], [330, 900, 18], [760, 870, 20], [980, 990, 16], [110, 1020, 18]], 1.0);
     ctx.restore();
     const p = prog(tr, this.finMots + 0.6, 0.6);
     if (p > 0) {
-      font(ctx, SANS, 30);
-      const lignes = wrap(ctx, this.appel, 860).slice(0, 2);
+      const lignes = lignesAppel(ctx, this.appel);
       const larg = Math.max(600, ...lignes.map((l) => ctx.text_extents(l).x_advance + 90));
       const h = 74 + (lignes.length - 1) * 40;
       ctx.save(); rrect(ctx, W / 2 - larg / 2, 1580 + (1 - p) * 20, larg, h, 37);

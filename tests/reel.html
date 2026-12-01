@@ -39,8 +39,11 @@ await chargerPolices("../public/fonts/");
 // ?bloc=../tests/luc1_lieux.txt pour tester les décors (Python lancé avec le même bloc et les voix de Luc 1)
 const BLOC = new URLSearchParams(location.search).get("bloc") || "../exemples/luc1_bloc.txt";
 const etude = parseBloc(await (await fetch(BLOC)).text());
+// comme l'appli (reel.js) : tous les personnages des slides, décrits dans le bloc ou pris dans le catalogue
 const specs = {};
-for (const p of etude.personnages) specs[p.id] = (await obtenir(p)).spec;
+const descriptions = Object.fromEntries(etude.personnages.map((p) => [p.id, p]));
+for (const id of new Set(etude.slides.flatMap((s) => s.persos.map((p) => p.id))))
+  specs[id] = (await obtenir(descriptions[id] || { id, nom: id, type: "homme" })).spec;
 let k = 0; const buffers = [];
 for (const s of slidesGardees(etude)) buffers.push((s.voix || "").trim() ? await voix(`../exemples/luc1_voix_${++k}.mp3`) : null);
 const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));

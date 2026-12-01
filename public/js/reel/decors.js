@@ -378,20 +378,30 @@ const OPS = {
   },
 };
 
-// Dessine le décor `id` dans le rectangle `rect` (par défaut la fenêtre du Reel).
-export function dessinerDecor(ctx, decors, id, t, rect = FEN) {
-  const d = decors && decors[id];
-  if (!d) return false;
+function executer(ctx, liste, t, rect) {
   const k = rect.w / FEN.w;
   ctx.save();
   rrect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r ?? FEN.r); ctx.clip();
   // aligné par le bas : le sol et les personnages restent en place, le haut du ciel est coupé si la fenêtre est plus basse
   ctx.translate(rect.x - FEN.x * k, rect.y + rect.h - (FEN.y + FEN.h) * k); ctx.scale(k, k);
-  for (const [op, ...args] of d.ops) {
+  for (const [op, ...args] of liste) {
     if (!OPS[op]) continue;
     OPS[op](ctx, t, ...args);
   }
   ctx.restore();
+}
+
+// Premier plan du décor (« devant » : moutons, plantes…), dessiné APRÈS les personnages.
+export function dessinerDevant(ctx, decors, id, t, rect = FEN) {
+  const d = decors && decors[id];
+  if (d && d.devant && d.devant.length) executer(ctx, d.devant, t, rect);
+}
+
+// Dessine le décor `id` (arrière-plan) dans le rectangle `rect` (par défaut la fenêtre du Reel).
+export function dessinerDecor(ctx, decors, id, t, rect = FEN) {
+  const d = decors && decors[id];
+  if (!d) return false;
+  executer(ctx, d.ops, t, rect);
   rrect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r ?? FEN.r);
   ctx.set_source_rgba(0.84, 0.80, 0.75, 1); ctx.set_line_width(3); ctx.stroke();
   return true;

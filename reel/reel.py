@@ -115,6 +115,21 @@ APPELS = ["Enregistre pour méditer  ♡", "Envoie-le à quelqu'un qui en a beso
           "Partage-le à une personne qui compte pour toi  ↗"]
 
 
+def lignes_appel(ctx, texte):
+    """Bouton de fin : une ligne si elle tient, sinon deux lignes équilibrées (même règle qu'en JS)."""
+    font(ctx, SANS, 30)
+    if ctx.text_extents(texte).x_advance <= 760:
+        return [texte]
+    mots = texte.split(" ")
+    best = None
+    for i in range(1, len(mots)):
+        a, b = " ".join(mots[:i]), " ".join(mots[i:])
+        e = abs(ctx.text_extents(a).x_advance - ctx.text_extents(b).x_advance)
+        if best is None or e < best[0]:
+            best = (e, [a, b])
+    return best[1] if best else [texte]
+
+
 def appel_partage(etude):
     if (etude.get("partage") or "").strip():
         return typo_fr(etude["partage"].strip())
@@ -252,6 +267,8 @@ class Scene:
         ctx.save(); ctx.translate(0, -60)
         for i, ((p, sp), (x, y, s, debut)) in enumerate(zip(self.persos, self.places)):
             pop(ctx, t, debut, x, y, _perso, sp, s, t, humeur=self.humeur(i, t), bouche=self.bouche(i, tr))
+        if self.decor:
+            ctx.save(); ctx.translate(0, 60); decors_mod.dessiner_devant(ctx, self.decors, self.decor, t); ctx.restore()
         if len(self.persos) == 2 and self.titre and not self.final:
             p = prog(t, 0.9, 0.6)
             if p > 0 and any(pp["humeur"] != "neutre" for pp, _ in self.persos):
@@ -288,8 +305,7 @@ class Scene:
         if self.final:
             p = prog(t, self.t_sous_titres + 1.8, 0.6)
             if p > 0:
-                font(ctx, SANS, 30)
-                lignes = wrap(ctx, self.appel, 860)[:2]
+                lignes = lignes_appel(ctx, self.appel)
                 larg = max([600] + [ctx.text_extents(l).x_advance + 90 for l in lignes])
                 h = 74 + (len(lignes) - 1) * 40
                 ctx.save(); rrect(ctx, W / 2 - larg / 2, 1580 + (1 - p) * 20, larg, h, 37)

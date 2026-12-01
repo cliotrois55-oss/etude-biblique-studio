@@ -5,7 +5,7 @@ import { creerReel, creerReelVerset } from "./reel/reel.js";
 import { storyCouverture, storySondage, fondEcran } from "./formats.js";
 import { obtenir, dessiner as dessinerPerso } from "./reel/personnages.js";
 import { Cairo } from "./reel/cairo.js";
-import { chargerDecors, trouverDecor, dessinerDecor } from "./reel/decors.js";
+import { chargerDecors, trouverDecor, dessinerDecor, dessinerDevant } from "./reel/decors.js";
 import { listeVoix, VoixError } from "./reel/audio.js";
 import { diagnostic } from "./reel/video.js";
 
@@ -437,7 +437,9 @@ $("btn-galerie").addEventListener("click", async () => {
   zoneDecors.textContent = "";
   for (const [id, d] of Object.entries(decors)) {
     const cv = Object.assign(document.createElement("canvas"), { width: 360, height: 236 });
-    dessinerDecor(new Cairo(cv), decors, id, 1.2, { x: 0, y: 0, w: 360, h: 236, r: 16 });
+    const cc = new Cairo(cv), fen = { x: 0, y: 0, w: 360, h: 236, r: 16 };
+    dessinerDecor(cc, decors, id, 1.2, fen);
+    dessinerDevant(cc, decors, id, 1.2, fen);
     const b = document.createElement("button");
     b.type = "button";
     const nom = document.createElement("span"); nom.textContent = d.nom;
