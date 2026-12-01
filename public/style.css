@@ -119,3 +119,9 @@ dialog#galerie::backdrop { background: rgba(92, 64, 51, .35); }
 #galerie-grille button { min-width: 0; border: 1px solid var(--cadre); border-radius: 10px; background: var(--fond); padding: 4px 2px 6px; cursor: pointer; color: var(--texte); font: 12px "EB DejaVu Sans", sans-serif; }
 #galerie-grille canvas { width: 100%; height: auto; display: block; }
 #galerie-grille small { display: block; color: var(--secondaire); font-size: 11px; }
+
+.titre-galerie { font: bold 17px "EB DejaVu Serif", serif; margin: 12px 0 8px; }
+#galerie-decors { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; }
+#galerie-decors button { min-width: 0; border: 1px solid var(--cadre); border-radius: 10px; background: var(--fond); padding: 4px 4px 6px; cursor: pointer; color: var(--texte); font: 12px "EB DejaVu Sans", sans-serif; }
+#galerie-decors canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
+#galerie-decors small { display: block; color: var(--secondaire); font-size: 11px; }

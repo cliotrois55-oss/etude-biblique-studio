@@ -5,6 +5,7 @@ import { creerReel, creerReelVerset } from "./reel/reel.js";
 import { storyCouverture, storySondage, fondEcran } from "./formats.js";
 import { obtenir, dessiner as dessinerPerso } from "./reel/personnages.js";
 import { Cairo } from "./reel/cairo.js";
+import { chargerDecors, trouverDecor, dessinerDecor } from "./reel/decors.js";
 import { listeVoix, VoixError } from "./reel/audio.js";
 import { diagnostic } from "./reel/video.js";
 
@@ -112,9 +113,14 @@ async function rendreCarrousel() {
 const CHAMPS = ["etiquette", "titre", "fr", "en", "ref", "voix"];
 let slideEditee = -1;
 
-function ouvrirEditeur(i) {
+async function ouvrirEditeur(i) {
   slideEditee = i;
   const s = etat.etude.slides[i];
+  const decors = await chargerDecors();
+  const sel = $("ed-lieu");
+  if (sel.options.length <= 1)
+    for (const [id, d] of Object.entries(decors)) sel.append(Object.assign(document.createElement("option"), { value: id, textContent: d.nom }));
+  sel.value = trouverDecor(decors, s.lieu) || "";
   $("editeur-titre").textContent = `Slide ${i + 1}`;
   for (const k of CHAMPS) $(`ed-${k}`).value = s[k] || "";
   const pt = $("ed-partage-bloc");
@@ -127,6 +133,7 @@ $("ed-valider").addEventListener("click", async (e) => {
   e.preventDefault();
   const s = etat.etude.slides[slideEditee];
   for (const k of CHAMPS) s[k] = $(`ed-${k}`).value.replace(/\s*\n\s*/g, " ").trim();
+  s.lieu = $("ed-lieu").value;
   if (slideEditee === etat.etude.slides.length - 1) etat.etude.partage = $("ed-partage").value.trim();
   if (!s.titre || !s.fr || !s.en) { $("ed-message").textContent = "Le titre, le français et l'anglais ne peuvent pas être vides."; return; }
   $("ed-message").textContent = "";
@@ -383,7 +390,7 @@ async function rendreFormats() {
   const specs = {};
   for (const id of new Set(etude.slides.flatMap((s) => s.persos.map((p) => p.id))))
     specs[id] = (await obtenir(descriptions[id] || { id, nom: id, type: "homme" })).spec;
-  const o = { arobase: arobase() };
+  const o = { arobase: arobase(), decors: await chargerDecors() };
   const base = slug(etude.livre);
   const liste = [
     [storyCouverture(etude, specs, o), `${base}_story_couverture.png`, "Story couverture"],
@@ -421,6 +428,24 @@ $("btn-galerie").addEventListener("click", async () => {
   }
   if (!index) { grille.textContent = "La liste n'a pas pu être chargée. Vérifie ta connexion internet."; return; }
   grille.textContent = "";
+  const copier = async (id) => {
+    try { await navigator.clipboard.writeText(id); $("galerie-message").textContent = `« ${id} » copié ✓`; }
+    catch { $("galerie-message").textContent = `Identifiant : ${id}`; }
+  };
+  const decors = await chargerDecors();
+  const zoneDecors = $("galerie-decors");
+  zoneDecors.textContent = "";
+  for (const [id, d] of Object.entries(decors)) {
+    const cv = Object.assign(document.createElement("canvas"), { width: 360, height: 236 });
+    dessinerDecor(new Cairo(cv), decors, id, 1.2, { x: 0, y: 0, w: 360, h: 236, r: 16 });
+    const b = document.createElement("button");
+    b.type = "button";
+    const nom = document.createElement("span"); nom.textContent = d.nom;
+    const ident = document.createElement("small"); ident.textContent = id;
+    b.append(cv, nom, ident);
+    b.addEventListener("click", () => copier(id));
+    zoneDecors.append(b);
+  }
   let rubrique = "";
   for (const e of index) {
     if (e.rubrique !== rubrique) {
@@ -437,10 +462,7 @@ $("btn-galerie").addEventListener("click", async () => {
     const nom = document.createElement("span"); nom.textContent = e.nom;
     const id = document.createElement("small"); id.textContent = e.id;
     b.append(cv, nom, id);
-    b.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(e.id); $("galerie-message").textContent = `« ${e.id} » copié ✓`; }
-      catch { $("galerie-message").textContent = `Identifiant : ${e.id}`; }
-    });
+    b.addEventListener("click", () => copier(e.id));
     grille.append(b);
   }
   galerieFaite = true;

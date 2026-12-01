@@ -4,6 +4,7 @@ import {
   ease_back, ease_out, fade_text, font, heart, nb_lignes, pop, prog, rrect, sparkles, wrap,
 } from "./dessin.js";
 import { dessiner as dessinerPerso } from "./personnages.js";
+import { dessinerDecor, trouverDecor, FEN } from "./decors.js";
 
 export const SLOW = 0.72;        // l'animation avance à 72 % du temps réel
 export const FONDU = 0.45;       // fondu entre scènes (s)
@@ -71,8 +72,11 @@ export function enveloppe(echantillons, taux) {
 
 export class Scene {
   // voix : { duree, env } (env = ouverture de bouche par image) ou null ; appel : texte du bouton final
-  constructor(slide, specs, final, duree, mesure, avertir = () => {}, infoVoix = null, appel = APPELS[0]) {
+  constructor(slide, specs, final, duree, mesure, avertir = () => {}, infoVoix = null, appel = APPELS[0], decors = null) {
     this.slide = slide; this.final = final; this.duree = duree; this.appel = appel;
+    this.decors = decors;
+    this.decor = trouverDecor(decors, slide.lieu);
+    if (slide.lieu && !this.decor) avertir(`« ${slide.etiquette} » : décor « ${slide.lieu} » inconnu, scène sans décor.`);
     this.label = typoFr(slide.etiquette || "").toUpperCase();
     this.ref = typoRef(slide.ref || "");
     const voix = slide.voix || "";
@@ -154,6 +158,7 @@ export class Scene {
 
   dessiner(ctx, t, tr = null) {
     chrome(ctx, this.label, t, this.ref);
+    if (this.decor) dessinerDecor(ctx, this.decors, this.decor, t);
     if (this.final) {
       const g = prog(t, 0.0, 1.2);
       if (g > 0) {
@@ -229,7 +234,7 @@ export function slidesGardees(etude) {
 }
 
 // durees[i] = durée de la voix de la scène i (en s), ou null si pas de voix ; envs[i] = enveloppe de bouche
-export function plan(etude, specs, dureesVoix, mesure, avertir, envs = []) {
+export function plan(etude, specs, dureesVoix, mesure, avertir, envs = [], decors = null) {
   const gardees = slidesGardees(etude);
   const scenes = [], pistes = [];
   let debut = 0;
@@ -239,7 +244,7 @@ export function plan(etude, specs, dureesVoix, mesure, avertir, envs = []) {
     if (i === gardees.length - 1) duree += BONUS_FINAL;
     duree = Math.round(duree * 30) / 30;
     const voix = v != null ? { duree: v, env: envs[i] || null, texte: s.voix || "" } : null;
-    scenes.push(new Scene(s, specs, i === gardees.length - 1, duree, mesure, avertir, voix, appelPartage(etude)));
+    scenes.push(new Scene(s, specs, i === gardees.length - 1, duree, mesure, avertir, voix, appelPartage(etude), decors));
     if (v != null) pistes.push({ scene: i, debut: debut + DEBUT_VOIX });
     debut += duree;
   });
@@ -264,9 +269,11 @@ export function image(ctx, scenes, i, t) {
 // ---------- Reel verset (10 à 15 s) : le verset de la dernière slide apparaît mot à mot avec la voix ----------
 export class SceneVerset {
   // infoVoix : { duree, env } ou null (sans voix, les mots apparaissent sur 6 s)
-  constructor(etude, specs, mesure, infoVoix = null, appel = APPELS[0]) {
+  constructor(etude, specs, mesure, infoVoix = null, appel = APPELS[0], decors = null) {
     const s = etude.slides[etude.slides.length - 1];
     this.final = true;
+    this.decors = decors;
+    this.decor = trouverDecor(decors, s.lieu);
     this.appel = appel;
     this.ref = typoRef(s.ref || "");
     this.label = "UN VERSET À GARDER";
@@ -305,6 +312,8 @@ export class SceneVerset {
   dessiner(ctx, t, tr = null) {
     tr = tr ?? t / SLOW;
     chrome(ctx, this.label, t, this.ref);
+    const basVerset = this.y0 + (this.mots.length ? this.mots[this.mots.length - 1].ligne : 0) * this.taille * 1.28 + 40;
+    if (this.decor) dessinerDecor(ctx, this.decors, this.decor, t, { x: FEN.x, y: Math.max(FEN.y, basVerset), w: FEN.w, h: FEN.y + FEN.h - Math.max(FEN.y, basVerset) });
     const g = prog(t, 0.0, 1.2);
     if (g > 0) {
       ctx.set_source(ctx.radial_gradient(W / 2, 1000, 40, W / 2, 1000, 560, [[0, 1, 0.92, 0.70, 0.5 * g], [1, 1, 0.92, 0.70, 0]]));
@@ -321,7 +330,7 @@ export class SceneVerset {
     const pos = n === 1 ? [540] : n === 2 ? [320, 760] : [250, 540, 830];
     ctx.save(); ctx.translate(0, -60);
     this.persos.forEach(([p, sp], i) => {
-      const y = sp.mouvement.type === "flotte" ? 1250 : 1300;
+      const y = this.decor ? (sp.mouvement.type === "flotte" ? 1150 : 1200) : (sp.mouvement.type === "flotte" ? 1250 : 1300);
       let b = null;
       if (i === this.qui && this.voix && this.voix.env && tr >= DEBUT_VOIX && tr <= this.finMots)
         b = this.voix.env[Math.floor((tr - DEBUT_VOIX) * 30)] || 0;

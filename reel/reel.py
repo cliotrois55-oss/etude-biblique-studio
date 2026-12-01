@@ -36,6 +36,7 @@ from dessin import (BG, BROWN, FPS, H, HEART, LINE, MUTED, SANS, SERIF, W, big_s
                     captions, chrome, clamp, ctext, ease_back, ease_out, fade_text, font, heart, prog,
                     rrect, sparkles, wrap, pop, nb_lignes)
 import personnages  # noqa: E402
+import decors as decors_mod  # noqa: E402
 
 SLOW = 0.72            # l'animation avance à 72 % du temps réel (rythme calme du Reel validé)
 FONDU = 0.45           # fondu entre scènes (s)
@@ -148,8 +149,12 @@ def _tete_haut(spec, y, s):
 
 
 class Scene:
-    def __init__(self, slide, n_slide, specs, final, duree, mesure, info_voix=None, appel=APPELS[0]):
+    def __init__(self, slide, n_slide, specs, final, duree, mesure, info_voix=None, appel=APPELS[0], decors=None):
         self.appel = appel
+        self.decors = decors
+        self.decor = decors_mod.trouver(decors, slide.get("lieu"))
+        if slide.get("lieu") and not self.decor:
+            print(f"⚠️  « {slide['etiquette']} » : décor « {slide['lieu']} » inconnu, scène sans décor.", file=sys.stderr)
         self.slide, self.final, self.duree = slide, final, duree
         self.label = typo_fr(slide["etiquette"] or "").upper()
         self.ref = typo_ref(slide["ref"] or "")
@@ -232,6 +237,8 @@ class Scene:
 
     def dessiner(self, ctx, t, tr=None):
         chrome(ctx, self.label, t, self.ref)
+        if self.decor:
+            decors_mod.dessiner_decor(ctx, self.decors, self.decor, t)
         if self.final:
             g = prog(t, 0.0, 1.2)
             if g > 0:
@@ -316,6 +323,7 @@ def preparer(bloc_path, voix, sortie_dir="reel/out"):
         raise SystemExit(f"Il faut {len(avec_voix)} fichiers voix (un par slide avec VOIX), j'en ai {len(voix)}.")
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, 10, 10)
     mesure = cairo.Context(surf)
+    decors_data = decors_mod.charger()
     scenes, pistes, debut, k = [], [], 0.0, 0
     for i, s in enumerate(gardees):
         v = None
@@ -326,7 +334,8 @@ def preparer(bloc_path, voix, sortie_dir="reel/out"):
             duree += BONUS_FINAL
         duree = round(duree * FPS) / FPS
         info = {"duree": duree_audio(v), "env": enveloppe_mp3(v), "texte": s.get("voix") or ""} if v else None
-        scenes.append(Scene(s, len(gardees), specs, i == len(gardees) - 1, duree, mesure, info, appel_partage(etude)))
+        scenes.append(Scene(s, len(gardees), specs, i == len(gardees) - 1, duree, mesure, info, appel_partage(etude),
+                            decors_data))
         if v:
             pistes.append((v, debut + DEBUT_VOIX))
         debut += duree

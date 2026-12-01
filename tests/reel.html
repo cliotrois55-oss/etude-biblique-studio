@@ -21,6 +21,7 @@ import { Cairo } from "../public/js/reel/cairo.js";
 import { W, H } from "../public/js/reel/dessin.js";
 import { obtenir } from "../public/js/reel/personnages.js";
 import { plan, slidesGardees, image, enveloppe } from "../public/js/reel/scenes.js";
+import { chargerDecors } from "../public/js/reel/decors.js";
 
 const IMAGES = [[1, 6], [2, 2], [2, 9], [3, 8], [4, 6], [5, 4], [5, 9]];
 const SEUIL = 6; // écart moyen toléré (Cairo et le navigateur lissent les bords différemment)
@@ -35,14 +36,16 @@ function charger(url) {
 }
 
 await chargerPolices("../public/fonts/");
-const etude = parseBloc(await (await fetch("../exemples/luc1_bloc.txt")).text());
+// ?bloc=../tests/luc1_lieux.txt pour tester les décors (Python lancé avec le même bloc et les voix de Luc 1)
+const BLOC = new URLSearchParams(location.search).get("bloc") || "../exemples/luc1_bloc.txt";
+const etude = parseBloc(await (await fetch(BLOC)).text());
 const specs = {};
 for (const p of etude.personnages) specs[p.id] = (await obtenir(p)).spec;
 let k = 0; const buffers = [];
 for (const s of slidesGardees(etude)) buffers.push((s.voix || "").trim() ? await voix(`../exemples/luc1_voix_${++k}.mp3`) : null);
 const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
 const { scenes, total } = plan(etude, specs, buffers.map((b) => b && b.duration), mesure, undefined,
-  buffers.map((b) => b && enveloppe(b.getChannelData(0), b.sampleRate)));
+  buffers.map((b) => b && enveloppe(b.getChannelData(0), b.sampleRate)), await chargerDecors());
 const res = [];
 const out = document.getElementById("out");
 for (const [i, t] of IMAGES) {

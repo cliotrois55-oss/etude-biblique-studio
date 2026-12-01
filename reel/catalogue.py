@@ -72,8 +72,13 @@ def consigne(index, ordre):
         lignes.append(f"- {r} : {noms}")
     a, b = texte.index(debut) + len(debut), texte.index(fin)
     texte = texte[:a] + "\n" + "\n".join(lignes) + "\n" + texte[b:]
+    decors = json.load(open("public/decors.json", encoding="utf-8"))
+    d1, d2 = "<!-- DECORS : liste mise à jour par reel/catalogue.py, ne pas modifier à la main -->", "<!-- /DECORS -->"
+    a, b = texte.index(d1) + len(d1), texte.index(d2)
+    liste = "\n".join(f"- `{id_}` : {d['nom']}" for id_, d in decors.items())
+    texte = texte[:a] + "\n" + liste + "\n" + texte[b:]
     open(chemin, "w", encoding="utf-8").write(texte)
-    print("consigne ChatGPT : liste des personnages mise à jour")
+    print("consigne ChatGPT : listes des personnages et des décors mises à jour")
 
 
 def planche(index):

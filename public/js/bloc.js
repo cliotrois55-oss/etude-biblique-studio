@@ -4,7 +4,7 @@
 export class BlocError extends Error {}
 
 const HEAD_KEYS = ["LIVRE", "SERIE", "LEGENDE", "HASHTAGS", "PARTAGE"];
-const SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS"];
+const SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS", "LIEU"];
 
 // Nettoie ce que ChatGPT ajoute parfois : **gras**, puces, blocs de code, espaces insécables.
 function clean(line) {
@@ -75,7 +75,7 @@ export function parseBloc(text) {
     paragraphe = false;
     if (/^-{3}\s*SLIDE\s*-{3}$/i.test(line)) {
       section = "slide";
-      cur = { etiquette: "", titre: "", fr: "", en: "", ref: "", voix: "", persos: "" };
+      cur = { etiquette: "", titre: "", fr: "", en: "", ref: "", voix: "", persos: "", lieu: "" };
       etude.slides.push(cur);
       lastKey = null;
       continue;
@@ -123,6 +123,7 @@ export function versBloc(etude) {
     l.push("---SLIDE---");
     for (const k of ["etiquette", "titre", "fr", "en", "ref", "voix"]) l.push(`${k.toUpperCase()}: ${s[k] || ""}`);
     l.push(`PERSOS: ${s.persos.map((p) => (p.humeur && p.humeur !== "neutre" ? `${p.id}(${p.humeur})` : p.id)).join(", ")}`);
+    if (s.lieu) l.push(`LIEU: ${s.lieu}`);
   }
   if (etude.personnages.length) {
     l.push("---PERSONNAGES---");

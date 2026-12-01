@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v11";
+const VERSION = "v12";
 const FICHIERS = [
   "./",
   "index.html",
@@ -14,6 +14,8 @@ const FICHIERS = [
   "js/reel/audio.js",
   "js/reel/cairo.js",
   "js/reel/dessin.js",
+  "js/reel/decors.js",
+  "decors.json",
   "js/reel/mp4lire.js",
   "js/reel/personnages.js",
   "js/reel/reel.js",

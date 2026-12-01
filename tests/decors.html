@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Test — décors : moteur JavaScript comparé au moteur Python</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; background: #eee; }
+  .row { display: flex; gap: 8px; margin-bottom: 12px; align-items: flex-start; }
+  canvas, img { width: 300px; border: 1px solid #ccc; background: #fff; }
+  #bilan { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<p>Avant : <code>python3 tests/decors_py.py</code> (images dans reel/out/).</p>
+<div id="bilan">Calcul…</div>
+<div id="out"></div>
+<script type="module">
+import { chargerPolices } from "../public/js/slide.js";
+import { Cairo } from "../public/js/reel/cairo.js";
+import { BG } from "../public/js/reel/dessin.js";
+import { dessiner as dessinerPerso } from "../public/js/reel/personnages.js";
+import { dessinerDecor, chargerDecors } from "../public/js/reel/decors.js";
+
+const T = 1.3, SEUIL = 3;
+const charger = (url) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url + "?" + Date.now(); });
+await chargerPolices("../public/fonts/");
+const decors = await chargerDecors();
+const zach = await (await fetch("../personnages/zacharie.json")).json();
+const marie = await (await fetch("../personnages/marie.json")).json();
+const res = [];
+for (const id of Object.keys(decors)) {
+  const cv = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
+  const ctx = new Cairo(cv);
+  ctx.set_source_rgb(...BG); ctx.paint();
+  dessinerDecor(ctx, decors, id, T);
+  ctx.save(); ctx.translate(0, -60);
+  dessinerPerso(ctx, zach, 300, 1200, 1.0, T);
+  dessinerPerso(ctx, marie, 780, 1200, 1.0, T);
+  ctx.restore();
+  const ref = await charger(`../reel/out/decor_${id}.png`);
+  const c2 = Object.assign(document.createElement("canvas"), { width: 1080, height: 1350 });
+  const x2 = c2.getContext("2d"); x2.drawImage(ref, 0, 0);
+  const a = x2.getImageData(0, 600, 1080, 700).data, b = cv.getContext("2d").getImageData(0, 600, 1080, 700).data;
+  let tot = 0;
+  for (let p = 0; p < a.length; p += 4) tot += (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2])) / 3;
+  const moy = tot / (a.length / 4);
+  res.push([id, moy]);
+  const row = document.createElement("div"); row.className = "row";
+  const info = document.createElement("pre"); info.textContent = `${id}\nécart ${moy.toFixed(2)} ${moy <= SEUIL ? "OK" : "TROP DIFFÉRENT"}`;
+  ref.title = "Python"; cv.title = "JavaScript";
+  row.append(ref, cv, info); document.getElementById("out").append(row);
+}
+const ok = res.every(([, m]) => m <= SEUIL);
+document.getElementById("bilan").textContent = `${ok ? "✅ RÉUSSI" : "❌ ÉCHEC"} — ${res.map(([id, m]) => `${id} ${m.toFixed(2)}`).join(" · ")}`;
+window.resultat = { ok, res };
+</script>
+</body>
+</html>

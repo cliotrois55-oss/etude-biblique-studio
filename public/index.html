@@ -85,7 +85,7 @@
       <summary>⚙️ Réglages</summary>
       <label for="arobase">Ton @ Instagram (affiché en petit sur chaque image)</label>
       <input id="arobase" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ton_compte">
-      <button id="btn-galerie" class="btn" type="button">👥 Voir les personnages déjà dessinés</button>
+      <button id="btn-galerie" class="btn" type="button">🎨 Voir les décors et les personnages</button>
     </details>
   </section>
 
@@ -93,9 +93,11 @@
 </main>
 
 <dialog id="galerie">
-  <h2>Personnages déjà dessinés</h2>
-  <p class="aide gauche">ChatGPT les connaît grâce à la consigne. Touche un personnage pour copier son identifiant.</p>
+  <h2>Décors et personnages</h2>
+  <p class="aide gauche">ChatGPT les connaît grâce à la consigne (lignes LIEU et PERSOS). Touche un décor ou un personnage pour copier son identifiant.</p>
   <p id="galerie-message" class="message" role="status"></p>
+  <h3 class="titre-galerie">Décors</h3>
+  <div id="galerie-decors"></div>
   <div id="galerie-grille"></div>
   <button id="galerie-fermer" class="btn discret" type="button">Fermer</button>
 </dialog>
@@ -109,6 +111,7 @@
     <label for="ed-en">Anglais</label><textarea id="ed-en" rows="4"></textarea>
     <label for="ed-ref">Référence</label><input id="ed-ref" type="text">
     <label for="ed-voix">Voix du Reel</label><textarea id="ed-voix" rows="3"></textarea>
+    <label for="ed-lieu">Décor du Reel</label><select id="ed-lieu"><option value="">Sans décor</option></select>
     <div id="ed-partage-bloc"><label for="ed-partage">Phrase de partage (en bas de la dernière slide)</label><textarea id="ed-partage" rows="2"></textarea></div>
     <p id="ed-message" class="erreur-texte"></p>
     <button id="ed-valider" class="btn principal">✓ Valider la correction</button>

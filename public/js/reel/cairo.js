@@ -41,6 +41,13 @@ export class Cairo {
     this.c.strokeStyle = gradient;
     this.source = null;
   }
+  linear_gradient(x0, y0, x1, y1, arrets) {
+    const g = this.c.createLinearGradient(x0, y0, x1, y1);
+    for (const [pos, r, gg, b, a] of arrets) g.addColorStop(pos, css(r, gg, b, a));
+    return g;
+  }
+  // Cairo : clip() consomme le chemin
+  clip() { this.c.clip(); this.new_path(); }
   radial_gradient(x0, y0, r0, x1, y1, r1, arrets) {
     const g = this.c.createRadialGradient(x0, y0, r0, x1, y1, r1);
     for (const [pos, r, gg, b, a] of arrets) g.addColorStop(pos, css(r, gg, b, a));

@@ -31,6 +31,7 @@ Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 
 - REF : la référence précise (ex. `Luc 2:10-12`).
 - VOIX : 1 à 2 phrases calmes pour la voix off du Reel, 160 caractères au maximum.
 - PARTAGE : une seule phrase de 80 caractères au maximum.
+- LIEU : un seul identifiant de décor de la liste « Décors » ci-dessous (ex. `temple`).
 
 ## Citations bibliques
 
@@ -59,6 +60,29 @@ Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 
   - vêtement : `robe` ou `tunique` + couleur
   - accessoire : `ailes`, `bâton`, `rouleau`, `harpe`, `lampe`, `coffret` ou `aucun`
   - couleurs possibles : blanc, beige, crème, bleu, bleu ciel, rouge, pourpre, vert, brun, marron, gris, noir, jaune, doré, rose, orange, ocre (cheveux : blancs, gris, bruns, châtains, noirs, blonds, roux)
+
+## Décors
+
+- LIEU (sur chaque slide qui a des PERSOS) : le décor du Reel derrière les personnages, choisi dans cette liste d'après l'endroit où se passe la scène. Sur la slide 5, LIEU reste vide. Si aucun décor ne convient, laisse LIEU vide.
+
+<!-- DECORS : liste mise à jour par reel/catalogue.py, ne pas modifier à la main -->
+- `desert` : Désert
+- `nuit` : Nuit étoilée (bergers)
+- `etable` : Étable de Bethléem
+- `temple` : Temple de Jérusalem
+- `maison` : Maison
+- `lac` : Lac de Galilée
+- `riviere` : Jourdain
+- `montagne` : Montagne
+- `chemin` : Chemin
+- `ville` : Jérusalem
+- `palais` : Palais royal
+- `puits` : Puits du village
+- `jardin` : Jardin des oliviers
+- `ciel` : Ciel de gloire
+- `tombeau` : Tombeau vide (Pâques)
+- `calvaire` : Colline du Calvaire
+<!-- /DECORS -->
 
 ## Personnages déjà dessinés
 
@@ -89,6 +113,7 @@ EN: Shepherds keep watch over their flocks by night. An angel tells them that th
 REF: Luc 2:8-20
 VOIX: Dans Luc chapitre deux, c'est la nuit… et ce sont de simples bergers qui reçoivent la plus grande nouvelle.
 PERSOS: berger, ange
+LIEU: nuit
 ---SLIDE---
 ETIQUETTE: LES BERGERS
 TITRE: Ne craignez point
@@ -97,6 +122,7 @@ EN: The shepherds are sore afraid. But the angel says, "Fear not: for, behold, I
 REF: Luc 2:9-10
 VOIX: Les bergers ont peur. Mais l'ange les rassure : « Ne craignez point ; je vous annonce une grande joie. »
 PERSOS: ange(joie), berger(surprise)
+LIEU: nuit
 ---SLIDE---
 ETIQUETTE: MARIE ET JOSEPH
 TITRE: Pas de place à l'hôtellerie
@@ -105,6 +131,7 @@ EN: The Saviour is not born in a palace. Mary lays him in a manger, because ther
 REF: Luc 2:7
 VOIX: Pas de palais, pas de place à l'hôtellerie… Le Roi du monde est couché dans une simple crèche.
 PERSOS: marie(priere), joseph, aubergiste
+LIEU: etable
 ---SLIDE---
 ETIQUETTE: LE CONTRASTE
 TITRE: Ils racontent. Elle médite.
@@ -113,6 +140,7 @@ EN: The shepherds return, glorifying God. But Mary "kept all these things, and p
 REF: Luc 2:19-20
 VOIX: Les bergers repartent en chantant. Marie, elle, garde tout dans son cœur.
 PERSOS: berger(joie), marie(priere)
+LIEU: chemin
 ---SLIDE---
 ETIQUETTE: CE QUE CE PASSAGE NOUS ENSEIGNE
 TITRE: Dieu se révèle aux humbles
@@ -121,6 +149,7 @@ EN: God chose shepherds and a manger to announce His Son. He does not wait for u
 REF: Luc 2
 VOIX:
 PERSOS:
+LIEU:
 ---SLIDE---
 ETIQUETTE: À MÉDITER
 TITRE: Il vous est né un Sauveur.
@@ -129,6 +158,7 @@ EN: This good news is for all people. Like Mary, take time to keep it in your he
 REF: Luc 2:11
 VOIX: Aujourd'hui, il vous est né un Sauveur. Et toi… qu'est-ce que tu vas garder dans ton cœur cette semaine ?
 PERSOS: berger(joie), ange, marie(priere)
+LIEU: ciel
 ---PERSONNAGES---
 PERSO: aubergiste | L'aubergiste | homme | âgé | barbe grise | turban beige | robe ocre | aucun
 ===FIN===
@@ -141,4 +171,5 @@ PERSO: aubergiste | L'aubergiste | homme | âgé | barbe grise | turban beige | 
 - Aucun texte ne dépasse les longueurs maximales.
 - Le titre de la slide 6 est le verset, et la VOIX de la slide 6 finit par une question.
 - 3 personnages maximum par slide ; ceux qui ne sont pas dans la liste sont décrits dans `---PERSONNAGES---`.
+- Chaque slide avec des PERSOS a un LIEU pris dans la liste des décors.
 - La légende finit par `Voix : elevenlabs.io`.

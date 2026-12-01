@@ -1,0 +1,63 @@
+===ETUDE===
+LIVRE: Luc 1
+SERIE: Avent
+LEGENDE: Deux annonces, deux réactions. Zacharie demande un signe, Marie se rend disponible. Et toi, tu ressembles plutôt à qui aujourd'hui ? Voix : elevenlabs.io
+HASHTAGS: #etudebiblique #luc #avent #marie #foi
+---SLIDE---
+ETIQUETTE: ÉTUDE BIBLIQUE · LUC 1
+TITRE: Deux annonces. Deux réactions.
+FR: Un prêtre âgé reçoit la promesse d'un fils. Une jeune femme reçoit l'annonce de la naissance du Messie.
+EN: An elderly priest receives the promise of a son. A young woman is told she will give birth to the Messiah.
+REF: Luc 1:5-38
+VOIX: Dans Luc chapitre un, le même ange vient porter deux annonces… Et pourtant, deux réactions très différentes.
+LIEU: ville
+PERSOS: zacharie, marie
+---SLIDE---
+ETIQUETTE: ZACHARIE
+TITRE: Un homme de foi… mais déstabilisé
+FR: Zacharie est prêtre et sert Dieu dans le Temple. Pourtant, face à l'annonce de Gabriel, il peine à croire qu'Elizabeth puisse avoir un enfant dans leur grand âge.
+EN: Zechariah is a priest who serves God in the Temple. Yet when Gabriel brings the news, he struggles to believe that Elizabeth can have a child in their old age.
+REF: Luc 1:18-20
+VOIX: Zacharie est prêtre. Il sert Dieu depuis des années. Mais quand Gabriel lui annonce un fils… il hésite : « À quoi reconnaîtrai-je cela ? »
+LIEU: temple
+PERSOS: zacharie(doute), gabriel
+---SLIDE---
+ETIQUETTE: MARIE
+TITRE: Une jeune femme qui accueille la Parole
+FR: Marie pose une question : elle cherche à comprendre comment cela arrivera. Mais elle ne réclame pas de preuve. Elle accueille la parole de Dieu avec confiance.
+EN: Mary asks a question because she wants to understand how this will happen. But she does not demand proof. She receives God's word with trust.
+REF: Luc 1:34-38
+VOIX: Marie est jeune, et ce qu'on lui annonce la dépasse. Elle ne comprend pas tout… mais elle dit oui : « Voici la servante du Seigneur. »
+LIEU: maison
+PERSOS: marie(priere), gabriel
+---SLIDE---
+ETIQUETTE: LE CONTRASTE
+TITRE: Il demande un signe. Elle se rend disponible.
+FR: Zacharie demande : « À quoi le saurai-je ? » Marie répond : « Voici la servante du Seigneur ; qu'il me soit fait selon ta parole. »
+EN: Zechariah asks, "How can I be sure of this?" Mary responds, "I am the Lord's servant. May your word to me be fulfilled."
+REF: Luc 1:18 · Luc 1:38
+VOIX: Lui veut une preuve avant de croire. Elle fait confiance… avant de voir.
+LIEU: chemin
+PERSOS: zacharie(doute), marie(priere)
+---SLIDE---
+ETIQUETTE: CE QUE CE PASSAGE NOUS ENSEIGNE
+TITRE: Connaître Dieu et lui faire confiance
+FR: Connaître les Écritures et servir Dieu ne nous dispensent pas d'apprendre à lui faire confiance. La foi ne consiste pas à tout comprendre avant d'obéir.
+EN: Knowing Scripture and serving God do not exempt us from learning to trust Him. Faith does not mean understanding everything before we obey.
+REF: Luc 1
+VOIX:
+PERSOS:
+---SLIDE---
+ETIQUETTE: À MÉDITER
+TITRE: Rien n'est impossible à Dieu.
+FR: Dieu n'est limité ni par notre âge, ni par nos circonstances, ni par ce que nous jugeons possible. Comme Marie, apprenons à accueillir sa parole avec foi.
+EN: God is not limited by our age, our circumstances, or what we consider possible. Like Mary, may we learn to receive His word in faith.
+REF: Luc 1:37-38
+VOIX: Car rien n'est impossible à Dieu. Et toi… aujourd'hui, tu ressembles plutôt à Zacharie, ou à Marie ?
+LIEU: ciel
+PERSOS: zacharie, gabriel, marie(priere)
+---PERSONNAGES---
+PERSO: zacharie | Zacharie | homme | âgé | barbe blanche | turban blanc | robe beige
+PERSO: marie | Marie | femme | jeune | cheveux bruns | voile bleu | robe crème
+PERSO: gabriel | Gabriel | ange | jeune | cheveux blonds bouclés | auréole | robe blanche | ailes
+===FIN===

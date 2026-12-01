@@ -3,7 +3,7 @@ import re
 import unicodedata
 
 HEAD_KEYS = ["LIVRE", "SERIE", "LEGENDE", "HASHTAGS", "PARTAGE"]
-SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS"]
+SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS", "LIEU"]
 
 
 class BlocError(ValueError):
