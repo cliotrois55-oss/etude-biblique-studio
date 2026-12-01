@@ -152,42 +152,94 @@ function sceneCouverture(etude, options) {
   const avec = etude.slides.find((s) => s.persos.length) || etude.slides[0];
   let decor = trouverDecor(options.decors, avec.lieu);
   if (!decor) for (const s of etude.slides) { decor = trouverDecor(options.decors, s.lieu); if (decor) break; }
+  // aucune étude sans décor dans la grille : le ciel de gloire, doux et neutre, par défaut
+  if (!decor && options.decors && options.decors.ciel) decor = "ciel";
   return { persos: avec.persos, decor };
 }
 
-function couverture(etude, specs, options, H, y) {
+// Titre en serif fin, coupé en lignes équilibrées (de préférence entre deux phrases), taille réduite si besoin.
+function titreFin(ctx, texte, maxw, tailles) {
+  for (const size of tailles) {
+    font(ctx, SERIF, size);
+    const w = (t) => ctx.text_extents(t).x_advance;
+    if (w(texte) <= maxw) return { lignes: [texte], size };
+    const mots = texte.split(" ");
+    let best = null;
+    for (let i = 1; i < mots.length; i++) {
+      const a = mots.slice(0, i).join(" "), b = mots.slice(i).join(" ");
+      if (w(a) > maxw || w(b) > maxw) continue;
+      const e = Math.abs(w(a) - w(b)) - (/[.!?…]$/.test(a) ? 400 : /[,;:]$/.test(a) ? 200 : 0);
+      if (!best || e < best[0]) best = [e, [a, b]];
+    }
+    if (best) return { lignes: best[1], size };
+  }
+  const size = tailles[tailles.length - 1];
+  font(ctx, SERIF, size);
+  return { lignes: wrap(ctx, texte, maxw).slice(0, 3), size };
+}
+
+// L'arche : la scène de l'étude dans une fenêtre en arc (comme un vitrail), décor voilé de lumière douce,
+// personnages en miniature ; dessous, la référence, le titre en serif fin et la couleur de la série.
+function arche(ctx, etude, specs, options, a) {
+  const { x0, x1, y0, y1 } = a, r = (x1 - x0) / 2;
+  const chemin = () => {
+    ctx.move_to(x0, y1); ctx.line_to(x0, y0 + r);
+    ctx.arc((x0 + x1) / 2, y0 + r, r, Math.PI, 2 * Math.PI);
+    ctx.line_to(x1, y1); ctx.close_path();
+  };
+  const { persos: ps, decor } = sceneCouverture(etude, options);
+  const rect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0, r: 0 };
+  ctx.save(); chemin(); ctx.clip();
+  if (decor) {
+    dessinerDecor(ctx, options.decors, decor, 1.2, rect);
+    ctx.set_source_rgba(...BG, 0.28); ctx.paint();               // voile de lumière douce (pas sur les personnages)
+  } else {
+    ctx.set_source_rgb(...BG); ctx.paint();
+    lueur(ctx, y1 - (y1 - y0) * 0.35, (x1 - x0) * 0.7, 0.45);
+  }
+  const liste = ps.filter((p) => specs[p.id]).slice(0, 3);
+  const n = liste.length, cx = (x0 + x1) / 2, w = x1 - x0;
+  const ech = (n >= 3 ? 0.5 : 0.62) * w / 580;
+  const pos = n === 1 ? [cx] : n === 2 ? [cx - w * 0.2, cx + w * 0.2] : [cx - w * 0.29, cx, cx + w * 0.29];
+  liste.forEach((p, i) => {
+    const sp = specs[p.id];
+    const sol = y1 - 18 * w / 580 - (n === 3 && i === 1 ? 26 * w / 580 : 0);
+    const y = sp.mouvement.type === "flotte" ? sol - 40 * ech : sol;
+    dessinerPerso(ctx, sp, pos[i], y, ech, 1.2, p.humeur === "doute" ? "neutre" : p.humeur || "neutre");
+  });
+  if (decor) {
+    dessinerDevant(ctx, options.decors, decor, 1.2, rect);
+  }
+  ctx.restore();
+  chemin(); ctx.set_source_rgb(...LINE); ctx.set_line_width(2); ctx.stroke();
+}
+
+function couverture(etude, specs, options, H, g) {
   const cv = Object.assign(document.createElement("canvas"), { width: W, height: H });
   const ctx = new Cairo(cv);
   ctx.set_source_rgb(...BG); ctx.paint();
-  rrect(ctx, 55, 55, W - 110, H - 110, 10);
-  ctx.set_source_rgb(...LINE); ctx.set_line_width(2.5); ctx.stroke();
-  const s0 = etude.slides[0];
-  ctext(ctx, "✝", W / 2, y.croix, SANS, 44, MUTED);
-  ctext(ctx, typoFr(s0.etiquette || `ÉTUDE BIBLIQUE · ${etude.livre}`).toUpperCase(), W / 2, y.croix + 62, SANS, 24, MUTED, { spacing: 2 });
-  const fin = titre(ctx, typoFr(s0.titre), y.titre, [76, 70, 64, 58, 52]);
+  rrect(ctx, 55, 55, W - 110, H - 110, 6);
+  ctx.set_source_rgb(...LINE); ctx.set_line_width(1.5); ctx.stroke();
+  arche(ctx, etude, specs, options, g.arche);
+  const ref = (etude.livre || etude.slides[0].ref || "").toUpperCase();
+  let y = g.arche.y1 + 85;
+  if (ref) { ctext(ctx, typoFr(ref), W / 2, y, SANS, 20, MUTED, { spacing: 5 }); y += 85; } else y += 40;
+  const { lignes, size } = titreFin(ctx, typoFr(etude.slides[0].titre), 780, [58, 54, 50, 46]);
+  const inter = Math.round(size * 1.21);
+  lignes.forEach((l, i) => ctext(ctx, l, W / 2, y + i * inter, SERIF, size, BROWN));
+  y += (lignes.length - 1) * inter;
   const c = couleurSerie(etude.serie);
-  ctx.set_source_rgb(...c); rrect(ctx, W / 2 - 60, fin + 38, 120, 6, 3); ctx.fill();
-  const { persos: ps, decor } = sceneCouverture(etude, options);
-  // fenêtre aux proportions exactes du décor (900×590) : rien n'est rogné, les moutons restent entiers
-  const fen = { x: 95, y: fin + 80, w: W - 190, h: Math.round((W - 190) * 590 / 900), r: 34 };
-  y = { ...y, basFenetre: fen.y + fen.h };
-  if (decor) dessinerDecor(ctx, options.decors, decor, 1.2, fen);
-  else lueur(ctx, fen.y + fen.h * 0.6, 420, 0.4);
-  persos(ctx, ps.map((p) => ({ ...p, humeur: p.humeur === "doute" ? "neutre" : p.humeur })), specs, fen.y + fen.h - 30, ps.length >= 3 ? 0.95 : 1.0);
-  if (decor) dessinerDevant(ctx, options.decors, decor, 1.2, fen);
-  const bas = y.basFenetre;
-  if (etude.serie) ctext(ctx, typoFr(etude.serie), W / 2, bas + 62, SERIF, 34, c.map((v) => v * 0.8), { italic: true, maxw: 860 });
-  ctext(ctx, y.invite, W / 2, bas + (etude.serie ? 112 : 70), SANS, 26, MUTED);
-  if (options.arobase) ctext(ctx, "@" + options.arobase.replace(/^@+/, ""), W / 2, H - 82, SANS, 22, MUTED);
+  ctx.set_source_rgb(...c); ctx.rectangle(W / 2 - 30, y + 46, 60, 2); ctx.fill();
+  if (etude.serie) ctext(ctx, typoFr(etude.serie), W / 2, y + 98, SERIF, 26, MUTED, { italic: true, maxw: 800 });
   return cv;
 }
 
 // Première image du carrousel (1080×1350) : c'est elle qui apparaît dans la grille du profil.
 export function couvertureCarrousel(etude, specs, options = {}) {
-  return couverture(etude, specs, options, 1350, { croix: 140, titre: 318, invite: "Glisse pour lire l’étude" });
+  return couverture(etude, specs, options, 1350, { arche: { x0: 250, x1: 830, y0: 170, y1: 860 } });
 }
 
 // Couverture du Reel (1080×1920) : tout l'important dans la zone 3:4 centrale (y 240 à 1680) que montre la grille.
 export function couvertureReel(etude, specs, options = {}) {
-  return couverture(etude, specs, options, 1920, { croix: 445, titre: 623, invite: "Regarde l’étude en vidéo" });
+  return couverture(etude, specs, options, 1920, { arche: { x0: 230, x1: 850, y0: 330, y1: 1160 } });
 }
