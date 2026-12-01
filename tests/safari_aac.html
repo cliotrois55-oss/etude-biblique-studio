@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script type="module">
+const out = async (m) => { document.getElementById("o").textContent = m; await fetch("http://127.0.0.1:8767/aac.txt", { method: "PUT", body: m }); };
+try {
+  const { lireAAC } = await import("../public/js/reel/mp4lire.js");
+  const ac = new AudioContext();
+  const dest = ac.createMediaStreamDestination();
+  const osc = ac.createOscillator(); osc.connect(dest); osc.start();
+  const type = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+  const parts = []; const rec = new MediaRecorder(dest.stream, { mimeType: type });
+  rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+  const fini = new Promise((r) => (rec.onstop = r));
+  rec.start(); await new Promise((r) => setTimeout(r, 3000)); rec.stop(); await fini;
+  const blob = new Blob(parts, { type: "audio/mp4" });
+  await fetch("http://127.0.0.1:8767/safari_son.m4a", { method: "PUT", body: blob });
+  const r = lireAAC(await blob.arrayBuffer());
+  await out(`contexte ${ac.state} · ${type} · ${blob.size} octets · ${r.taux} Hz · ${r.canaux} canaux · description ${r.description ? r.description.length + " octets" : "absente"} · ${r.trames.length} trames · durée ${(r.trames.at(-1).timestamp / 1e6).toFixed(2)} s`);
+} catch (e) { await out("ÉCHEC " + e.message + "\n" + e.stack); }
+</script>

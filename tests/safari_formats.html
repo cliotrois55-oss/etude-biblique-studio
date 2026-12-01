@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script>
+const t=['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/mp4;codecs=mp4a','audio/aac','audio/webm;codecs=opus'];
+const out=t.map(x=>x+': '+(window.MediaRecorder?MediaRecorder.isTypeSupported(x):'pas de MediaRecorder')).join('\n')+'\nEncodedAudioChunk: '+typeof EncodedAudioChunk+'\nAudioDecoder: '+typeof AudioDecoder;
+document.getElementById('o').textContent=out; fetch('http://127.0.0.1:8767/formats.txt',{method:'PUT',body:out});
+</script>

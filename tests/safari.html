@@ -33,7 +33,8 @@ try {
   for (let i = 1; i <= etude.slides.filter((s) => (s.voix || "").trim()).length; i++)
     voix.push(await (await fetch(`../exemples/luc1_voix_${i}.mp3`)).arrayBuffer());
   let derniere = "";
-  const r = await creerReel(etude, { voix }, (t, f) => {
+  const methode = +new URLSearchParams(location.search).get("methode") || null;
+  const r = await creerReel(etude, { voix, methode }, (t, f) => {
     const m = `${t} ${Math.round((f || 0) * 100)} %`;
     if (t !== derniere) { derniere = t; log(m); }
   });
