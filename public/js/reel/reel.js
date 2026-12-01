@@ -51,6 +51,6 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   }
 
   // 5. images + encodage
-  const blob = await fabriquerVideo(scenes, audio, (f) => etape("Fabrication de la vidéo…", f));
+  const blob = await fabriquerVideo(scenes, audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f));
   return { blob, total, lufs, scenes: scenes.length, nouveaux };
 }

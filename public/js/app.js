@@ -3,6 +3,7 @@ import { chargerPolices, slideCanvas } from "./slide.js";
 import { creerZip } from "./zip.js";
 import { creerReel } from "./reel/reel.js";
 import { listeVoix, VoixError } from "./reel/audio.js";
+import { diagnostic } from "./reel/video.js";
 
 const $ = (id) => document.getElementById(id);
 const MEMOIRE = "etude-biblique:dernier-bloc";
@@ -213,11 +214,23 @@ $("btn-reel").addEventListener("click", async () => {
   const avertissements = [];
   let verrou = null;
   try { verrou = await navigator.wakeLock?.request("screen"); } catch {}
+  // chien de garde : si rien n'avance pendant 60 s, on le dit au lieu de laisser la barre figée
+  let derniere = { t: performance.now(), texte: "", f: 0 };
+  const garde = setInterval(async () => {
+    if (performance.now() - derniere.t < 60000) return;
+    clearInterval(garde);
+    texte("reel-erreur", `La fabrication semble bloquée à l'étape « ${derniere.texte} » (${Math.round(derniere.f * 100)} %). ` +
+      `Ferme complètement l'appli, rouvre-la et réessaie. Si ça recommence, envoie ce message : [${await diagnostic()}]`);
+    $("btn-reel").disabled = false;
+  }, 5000);
   try {
     const r = await creerReel(etat.etude, { cle, voiceId }, (t, f) => {
+      if (t !== derniere.texte || Math.abs((f || 0) - derniere.f) >= 0.01) derniere = { t: performance.now(), texte: t, f: f || 0 };
       $("reel-etape").textContent = t;
       $("reel-barre").style.width = `${Math.round((f || 0) * 100)}%`;
     }, (m) => avertissements.push(m));
+    clearInterval(garde);
+    texte("reel-erreur", "");
     const ext = r.blob.type.includes("mp4") ? "mp4" : "webm";
     const nom = `${new Date().toISOString().slice(0, 10)}_${slug(etat.etude.livre)}.${ext}`;
     reel = { blob: r.blob, nom, url: URL.createObjectURL(r.blob) };
@@ -233,10 +246,11 @@ $("btn-reel").addEventListener("click", async () => {
     $("reel-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) {
     console.error(e);
+    clearInterval(garde);
     $("reel-progres").hidden = true;
     $("btn-reel").disabled = false;
     texte("reel-erreur", e instanceof VoixError ? e.message
-      : `La vidéo n'a pas pu être fabriquée. Réessaie ; si ça recommence, envoie ce message à la personne qui s'occupe de l'appli : ${e.message || e}`);
+      : `La vidéo n'a pas pu être fabriquée. Réessaie ; si ça recommence, envoie ce message à la personne qui s'occupe de l'appli : ${e.message || e} [${await diagnostic()}]`);
   } finally {
     try { await verrou?.release(); } catch {}
   }

@@ -28,21 +28,62 @@ function images(scenes) {
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
+// Rejette si la promesse ne se termine pas à temps (certains téléphones restent bloqués au lieu d'échouer).
+function delai(promesse, ms, etape) {
+  let t;
+  return Promise.race([
+    promesse.finally(() => clearTimeout(t)),
+    new Promise((_, ko) => { t = setTimeout(() => ko(new Error(`bloqué à l'étape « ${etape} »`)), ms); }),
+  ]);
+}
+
+async function encoderSon(audio, duree) {
+  const morceaux = [];
+  let erreur = null;
+  const aenc = new AudioEncoder({ output: (c, m) => morceaux.push([c, m]), error: (e) => (erreur = e) });
+  aenc.configure(AUDIO);
+  const n = Math.min(audio.length, Math.round(duree * TAUX));
+  const g = audio.getChannelData(0), d = audio.getChannelData(1);
+  const BLOC = 1024;
+  for (let s = 0; s < n; s += BLOC) {
+    const k = Math.min(BLOC, n - s);
+    const data = new Float32Array(k * 2);
+    data.set(g.subarray(s, s + k), 0);
+    data.set(d.subarray(s, s + k), k);
+    const ad = new AudioData({ format: "f32-planar", sampleRate: TAUX, numberOfFrames: k, numberOfChannels: 2,
+      timestamp: Math.round((s * 1e6) / TAUX), data });
+    aenc.encode(ad); ad.close();
+    if (erreur) throw erreur;
+    if (s % (BLOC * 200) === 0) await pause();
+  }
+  await delai(aenc.flush(), 20000, "encodage du son");
+  try { aenc.close(); } catch {}
+  if (erreur) throw erreur;
+  if (!morceaux.length) throw new Error("l'encodeur de son n'a rien produit");
+  return morceaux;
+}
+
 async function viaWebCodecs(scenes, audio, progres) {
+  const liste = images(scenes);
+  // 1. le son d'abord : quelques secondes, et un problème se voit tout de suite
+  let son = null;
+  if (audio) { progres(0, "Encodage du son…"); son = await encoderSon(audio, liste.length / FPS); }
+
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
     target,
     video: { codec: "avc", width: W, height: H, frameRate: FPS },
-    audio: audio ? { codec: "aac", numberOfChannels: 2, sampleRate: TAUX } : undefined,
+    audio: son ? { codec: "aac", numberOfChannels: 2, sampleRate: TAUX } : undefined,
     fastStart: "in-memory",
   });
-  let erreur = null;
-  const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => (erreur = e) });
-  venc.configure({ ...VIDEO, latencyMode: "quality" });
+  if (son) for (const [c, m] of son) muxer.addAudioChunk(c, m);
 
+  // 2. les images
+  let erreur = null, sorties = 0;
+  const venc = new VideoEncoder({ output: (c, m) => { sorties++; muxer.addVideoChunk(c, m); }, error: (e) => (erreur = e) });
+  venc.configure({ ...VIDEO, latencyMode: "quality" });
   const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H });
   const ctx = new Cairo(canvas);
-  const liste = images(scenes);
   for (let f = 0; f < liste.length; f++) {
     if (erreur) throw erreur;
     const [i, t] = liste[f];
@@ -50,31 +91,23 @@ async function viaWebCodecs(scenes, audio, progres) {
     const vf = new VideoFrame(canvas, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
     venc.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
     vf.close();
-    while (venc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 5));
-    if (f % 10 === 0) { progres(f / liste.length); await pause(); }
-  }
-  await venc.flush();
-
-  if (audio) {
-    const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (erreur = e) });
-    aenc.configure(AUDIO);
-    const n = Math.min(audio.length, Math.round(liste.length / FPS * TAUX));
-    const g = audio.getChannelData(0), d = audio.getChannelData(1);
-    const BLOC = 1024;
-    for (let s = 0; s < n; s += BLOC) {
-      const k = Math.min(BLOC, n - s);
-      const data = new Float32Array(k * 2);
-      data.set(g.subarray(s, s + k), 0);
-      data.set(d.subarray(s, s + k), k);
-      const ad = new AudioData({ format: "f32-planar", sampleRate: TAUX, numberOfFrames: k, numberOfChannels: 2,
-        timestamp: Math.round((s * 1e6) / TAUX), data });
-      aenc.encode(ad); ad.close();
-      if (erreur) throw erreur;
+    const t0 = performance.now();
+    while (venc.encodeQueueSize > 4) {
+      if (performance.now() - t0 > 20000) throw new Error("bloqué à l'étape « encodage des images »");
+      await new Promise((r) => setTimeout(r, 5));
     }
-    await aenc.flush();
+    if (f % 10 === 0) { progres(f / liste.length, "Fabrication de la vidéo…"); await pause(); }
   }
+  progres(1, "Finalisation des images…");
+  await delai(venc.flush(), 30000, "finalisation des images");
+  try { venc.close(); } catch {}
+  if (erreur) throw erreur;
+  if (!sorties) throw new Error("l'encodeur d'images n'a rien produit");
+
+  // 3. le fichier
+  progres(1, "Assemblage du fichier…");
+  await pause();
   muxer.finalize();
-  progres(1);
   return new Blob([target.buffer], { type: "video/mp4" });
 }
 
@@ -102,6 +135,7 @@ async function viaMediaRecorder(scenes, audio, progres) {
   const total = liste.length / FPS;
   image(ctx, scenes, 0, 0);
   rec.start(1000);
+  if (ac) { try { await ac.resume(); } catch {} }
   if (src) src.start();
   const t0 = performance.now();
   await new Promise((ok) => {
@@ -111,19 +145,40 @@ async function viaMediaRecorder(scenes, audio, progres) {
       let reste = t, i = 0;
       while (i < scenes.length - 1 && reste >= scenes[i].duree) { reste -= scenes[i].duree; i++; }
       image(ctx, scenes, i, reste);
-      progres(t / total);
-      requestAnimationFrame(tick);
+      progres(t / total, document.hidden
+        ? "⚠️ Reviens dans l'appli : l'enregistrement a besoin que l'écran reste allumé…"
+        : "Enregistrement de la vidéo (mode de secours, en temps réel)…");
+      setTimeout(tick, 1000 / FPS);
     };
-    requestAnimationFrame(tick);
+    tick();
   });
   rec.stop();
-  await fini;
+  await delai(fini, 10000, "fin de l'enregistrement").catch(() => {});
+  if (!morceaux.length) throw new Error("l'enregistrement est vide");
   if (ac) ac.close();
   progres(1);
   return new Blob(morceaux, { type: type.split(";")[0] });
 }
 
 export async function fabriquerVideo(scenes, audio, progres = () => {}) {
-  if (await encodeurDisponible()) return viaWebCodecs(scenes, audio, progres);
+  if (await encodeurDisponible()) {
+    try { return await viaWebCodecs(scenes, audio, progres); }
+    catch (e) {
+      console.warn("WebCodecs a échoué, passage en mode de secours :", e);
+      progres(0, "Plan B : enregistrement en temps réel, garde l'écran allumé…");
+    }
+  }
   return viaMediaRecorder(scenes, audio, progres);
+}
+
+// Pour les messages d'erreur : ce que le téléphone sait faire.
+export async function diagnostic() {
+  const ua = navigator.userAgent;
+  const ios = ua.match(/OS (\d+)_(\d+)/);
+  const appareil = /iPhone|iPad/.test(ua) ? `iOS ${ios ? ios[1] + "." + ios[2] : "?"}` : /Android (\d+)/.test(ua) ? `Android ${ua.match(/Android (\d+)/)[1]}` : "ordinateur";
+  const nav = /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "autre";
+  let v = "non", a = "non";
+  try { v = typeof VideoEncoder !== "undefined" && (await VideoEncoder.isConfigSupported(VIDEO)).supported ? "oui" : "non"; } catch {}
+  try { a = typeof AudioEncoder !== "undefined" && (await AudioEncoder.isConfigSupported(AUDIO)).supported ? "oui" : "non"; } catch {}
+  return `${appareil} · ${nav} · images ${v} · son ${a}`;
 }
