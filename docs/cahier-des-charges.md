@@ -47,7 +47,7 @@ ChatGPT ne fait plus que le texte. L'appli produit le carrousel tout de suite ; 
 
 ChatGPT termine chaque réponse par un bloc au format fixe ; l'appli le lit sans intervention et ignore tout le texte au-dessus.
 
-**Structure narrative d'une étude (6 slides par défaut) :**
+**Structure narrative d'une étude (nombre de slides libre, de 1 à 20 ; ci-dessous la progression type) :**
 
 1. Couverture : « ÉTUDE BIBLIQUE · \[Livre Chap\] », titre en deux phrases courtes qui se répondent, une phrase de résumé.
 2. Premier personnage ou élément du passage.
@@ -120,7 +120,7 @@ Les polices sont embarquées dans l'appli, pas chargées depuis Internet, pour u
 
 - **Alerte de débordement** : une slide passe en rouge si un texte dépasse sa zone, au lieu de réduire la taille du texte.
 - **Bloc incomplet** : si ChatGPT a oublié un champ, l'appli le signale en clair (« Slide 3 : il manque la traduction anglaise »).
-- **Nombre de slides libre**, de 1 (verset du jour) à 10.
+- **Nombre de slides libre**, de 1 (verset du jour) à 20 (maximum Instagram) : couverture en premier, « À méditer » en dernier, autant de slides que le passage le demande entre les deux.
 
 **Légende :** la légende et les hashtags du bloc s'affichent avec un bouton « Copier », prêts à coller dans Instagram.
 

@@ -301,3 +301,8 @@ dialog.feuille input, dialog.feuille select, dialog.feuille textarea { backgroun
 /* étape 1 faite : le bouton « Coller » redevient secondaire, l'œil va vers la suite */
 #etape-coller.faite #btn-coller { background: transparent; color: var(--velin); border-color: rgba(244, 236, 220, .32); font-weight: 500; }
 #etape-coller.faite #btn-coller:hover { border-color: rgba(244, 236, 220, .6); }
+
+/* case à cocher des réglages */
+.case { display: flex; align-items: flex-start; gap: 12px; margin: 18px 0 4px; color: var(--velin); font-size: 16px; cursor: pointer; }
+.case input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--or); }
+.formats button { flex-basis: 40%; }

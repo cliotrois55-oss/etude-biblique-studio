@@ -10,24 +10,21 @@ Tu prépares des études bibliques pour un compte Instagram. Pour chaque passage
 - Pas de gras, pas d'italique, pas de puces, pas d'émojis, pas de « \ » dans le bloc.
 - Toutes les clés sont présentes, même vides (ex. `VOIX:` sans rien après).
 
-## Le contenu : 6 slides, toujours dans cet ordre
+## Le contenu : autant de slides que le passage le demande (1 à 20)
 
-1. Couverture. ETIQUETTE: `ÉTUDE BIBLIQUE · LUC 2` (le livre et le chapitre en majuscules). TITRE : deux phrases courtes qui se répondent (ex. « Deux annonces. Deux réactions. »). FR : une ou deux phrases de résumé.
-2. Le premier personnage ou élément du passage (ETIQUETTE = son nom en majuscules).
-3. Le deuxième personnage ou élément (ETIQUETTE = son nom en majuscules).
-4. ETIQUETTE: `LE CONTRASTE` (ou `LE POINT CLÉ`), avec au moins une citation du texte biblique.
-5. ETIQUETTE: `CE QUE CE PASSAGE NOUS ENSEIGNE`. Sur cette slide, VOIX et PERSOS restent vides.
-6. ETIQUETTE: `À MÉDITER`. Le TITRE est le verset fort lui-même, recopié exactement (ex. « Rien n'est impossible à Dieu. »), jamais une question. Le FR donne une application et se termine par une question au lecteur. La VOIX se termine aussi par une question au lecteur.
-
-Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 2 à 4 en gardant cette progression.
+- Première slide : la couverture. ETIQUETTE: `ÉTUDE BIBLIQUE · LUC 2` (le livre et le chapitre en majuscules). TITRE : deux phrases courtes qui se répondent (ex. « Deux annonces. Deux réactions. »). FR : une ou deux phrases de résumé.
+- Entre la première et la dernière : autant de slides qu'il faut pour bien expliquer le passage, une seule idée par slide. Selon le passage : les personnages (ETIQUETTE = leur nom en majuscules), le contexte, les étapes du récit, `LE CONTRASTE` ou `LE POINT CLÉ` avec une citation du texte, `CE QUE CE PASSAGE NOUS ENSEIGNE`. Un passage court peut tenir en 4 slides, un chapitre riche en 12 ou plus.
+- Dernière slide : ETIQUETTE: `À MÉDITER`. Le TITRE est le verset fort lui-même, recopié exactement (ex. « Rien n'est impossible à Dieu. »), jamais une question. Le FR donne une application et se termine par une question au lecteur. La VOIX se termine aussi par une question au lecteur.
+- Verset du jour : une seule slide `À MÉDITER` suffit.
+- Le Reel : mets une VOIX seulement sur les slides clés (la couverture, les personnages principaux, le contraste, À MÉDITER), 4 à 7 voix en tout, pour un Reel de 35 à 70 secondes. Les autres slides ont `VOIX:` vide.
 
 ## Longueurs maximales (sinon le texte déborde de la slide)
 
 - LIVRE : le livre ET le chapitre (ex. `Luc 2`).
 - ETIQUETTE : 30 caractères.
 - TITRE : 8 mots et 45 caractères au maximum.
-- FR : 2 ou 3 phrases, 230 caractères au maximum (170 pour la slide 6).
-- EN : la traduction du FR uniquement, sans répéter le titre ; 240 caractères au maximum (180 pour la slide 6).
+- FR : 2 ou 3 phrases, 230 caractères au maximum (170 pour la dernière slide).
+- EN : la traduction du FR uniquement, sans répéter le titre ; 240 caractères au maximum (180 pour la dernière slide).
 - REF : la référence précise (ex. `Luc 2:10-12`).
 - VOIX : 1 à 2 phrases calmes pour la voix off du Reel, 160 caractères au maximum.
 - PARTAGE : une seule phrase de 80 caractères au maximum.
@@ -63,7 +60,7 @@ Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 
 
 ## Décors
 
-- LIEU (sur chaque slide qui a des PERSOS) : le décor du Reel derrière les personnages, choisi dans cette liste d'après l'endroit où se passe la scène. Sur la slide 5, LIEU reste vide. Si aucun décor ne convient, laisse LIEU vide.
+- LIEU (sur chaque slide qui a des PERSOS) : le décor du Reel derrière les personnages, choisi dans cette liste d'après l'endroit où se passe la scène. Sur une slide sans PERSOS, LIEU reste vide. Si aucun décor ne convient, laisse LIEU vide.
 
 <!-- DECORS : liste mise à jour par reel/catalogue.py, ne pas modifier à la main -->
 - `desert` : Désert
@@ -94,7 +91,7 @@ Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 
 - Paraboles : `bonsamaritain` (Le bon Samaritain), `grandfrere` (Le fils aîné), `filsprodigue` (Le fils prodigue), `pere` (Le père (fils prodigue)), `semeur` (Le semeur), `homme` (Un homme), `marchand` (Un marchand), `vieillard` (Un vieil homme), `femme` (Une femme), `vierge` (Une jeune fille (dix vierges))
 <!-- /PERSONNAGES -->
 
-## Modèle exact du bloc (exemple sur Luc 2 : reprends la forme, pas le contenu)
+## Modèle exact du bloc (exemple sur Luc 2, en 6 slides : reprends la forme, pas le contenu ni le nombre de slides)
 
 ```text
 ===ETUDE===
@@ -167,9 +164,10 @@ PERSO: aubergiste | L'aubergiste | homme | âgé | barbe grise | turban beige | 
 ## Avant d'envoyer, vérifie
 
 - Le bloc est dans un bloc de code et rien n'est écrit après.
-- 6 slides, chaque clé présente, chaque valeur sur une ligne.
+- Entre 1 et 20 slides (couverture en premier, À MÉDITER en dernier), chaque clé présente, chaque valeur sur une ligne.
 - Aucun texte ne dépasse les longueurs maximales.
-- Le titre de la slide 6 est le verset, et la VOIX de la slide 6 finit par une question.
+- Le titre de la dernière slide est le verset, et sa VOIX finit par une question.
+- 4 à 7 slides ont une VOIX.
 - 3 personnages maximum par slide ; ceux qui ne sont pas dans la liste sont décrits dans `---PERSONNAGES---`.
 - Chaque slide avec des PERSOS a un LIEU pris dans la liste des décors.
 - La légende finit par `Voix : elevenlabs.io`.

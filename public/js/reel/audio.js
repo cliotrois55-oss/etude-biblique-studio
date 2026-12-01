@@ -53,6 +53,56 @@ export async function genererVoix(texte, cle, voiceId) {
 // Un seul contexte pour décoder toutes les voix (Safari limite le nombre de contextes audio).
 // Il travaille à 48 kHz : les voix décodées sont directement rééchantillonnées à ce taux.
 let contexteDecodage = null;
+// ---------- voix gardées dans le téléphone ----------
+// Une voix déjà générée (même texte, même voix, même réglage) n'est pas redemandée à ElevenLabs :
+// corriger un titre puis relancer le Reel ne dépense pas de crédits pour les phrases inchangées.
+const BASE = "etude-biblique-voix", MAGASIN = "voix", GARDER = 80;
+
+function ouvrirBase() {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open(BASE, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(MAGASIN, { keyPath: "cle" });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+function requete(store, action) {
+  return new Promise((ok, ko) => { const r = action(store); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+}
+async function empreinte(texte, voiceId) {
+  const brut = new TextEncoder().encode(`${MODELE}|${voiceId}|${JSON.stringify(REGLAGES)}|${texte.trim()}`);
+  const h = await crypto.subtle.digest("SHA-256", brut);
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Renvoie { octets, gardee } : gardee = true si la voix venait du téléphone (aucun crédit dépensé).
+export async function voixGardeeOuGeneree(texte, cle, voiceId) {
+  let base = null, id = null;
+  try {
+    base = await ouvrirBase();
+    id = await empreinte(texte, voiceId);
+    const trouvee = await requete(base.transaction(MAGASIN).objectStore(MAGASIN), (st) => st.get(id));
+    if (trouvee) {
+      requete(base.transaction(MAGASIN, "readwrite").objectStore(MAGASIN), (st) => st.put({ ...trouvee, date: Date.now() })).catch(() => {});
+      return { octets: trouvee.octets, gardee: true };
+    }
+  } catch { /* stockage indisponible (navigation privée…) : on génère simplement */ }
+  const octets = await genererVoix(texte, cle, voiceId);
+  if (base && id) {
+    try {
+      const st = base.transaction(MAGASIN, "readwrite").objectStore(MAGASIN);
+      await requete(st, (s) => s.put({ cle: id, octets, date: Date.now() }));
+      // on ne garde que les GARDER voix les plus récentes
+      const toutes = await requete(base.transaction(MAGASIN).objectStore(MAGASIN), (s) => s.getAll());
+      if (toutes.length > GARDER) {
+        const st2 = base.transaction(MAGASIN, "readwrite").objectStore(MAGASIN);
+        toutes.sort((a, b) => a.date - b.date).slice(0, toutes.length - GARDER).forEach((v) => st2.delete(v.cle));
+      }
+    } catch {}
+  }
+  return { octets, gardee: false };
+}
+
 export async function decoder(octets) {
   contexteDecodage ||= new OfflineAudioContext(2, TAUX, TAUX);
   const copie = octets.slice(0);

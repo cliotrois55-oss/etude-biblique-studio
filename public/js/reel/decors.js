@@ -379,11 +379,12 @@ const OPS = {
 };
 
 function executer(ctx, liste, t, rect) {
-  const k = rect.w / FEN.w;
+  // le décor remplit toujours la fenêtre : agrandi si elle est plus haute que lui (centré, côtés coupés)
+  const k = Math.max(rect.w / FEN.w, rect.h / FEN.h);
   ctx.save();
   rrect(ctx, rect.x, rect.y, rect.w, rect.h, rect.r ?? FEN.r); ctx.clip();
   // aligné par le bas : le sol et les personnages restent en place, le haut du ciel est coupé si la fenêtre est plus basse
-  ctx.translate(rect.x - FEN.x * k, rect.y + rect.h - (FEN.y + FEN.h) * k); ctx.scale(k, k);
+  ctx.translate(rect.x + (rect.w - FEN.w * k) / 2 - FEN.x * k, rect.y + rect.h - (FEN.y + FEN.h) * k); ctx.scale(k, k);
   for (const [op, ...args] of liste) {
     if (!OPS[op]) continue;
     OPS[op](ctx, t, ...args);

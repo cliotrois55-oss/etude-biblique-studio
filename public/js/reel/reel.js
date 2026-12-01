@@ -2,7 +2,7 @@
 import { Cairo } from "./cairo.js";
 import { obtenir } from "./personnages.js";
 import { plan, slidesGardees, enveloppe, SceneVerset, appelPartage, DEBUT_VOIX } from "./scenes.js";
-import { decoder, genererVoix, mixer, normaliser } from "./audio.js";
+import { decoder, voixGardeeOuGeneree, mixer, normaliser } from "./audio.js";
 import { chargerDecors } from "./decors.js";
 import { fabriquerVideo } from "./video.js";
 
@@ -26,14 +26,16 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   const textes = gardees.map((s) => (s.voix || "").trim());
   const buffers = [];
   const aGenerer = textes.filter(Boolean).length;
-  let k = 0;
+  let k = 0, reutilisees = 0;
   for (const t of textes) {
     if (!t) { buffers.push(null); continue; }
     let octets;
     if (options.voix) octets = options.voix[k];
     else if (options.cle) {
       etape(`Voix ${k + 1} sur ${aGenerer}…`, k / aGenerer);
-      octets = await genererVoix(t, options.cle, options.voiceId);
+      const v = await voixGardeeOuGeneree(t, options.cle, options.voiceId);
+      octets = v.octets;
+      if (v.gardee) reutilisees++;
     }
     k++;
     buffers.push(octets ? await decoder(octets) : null);
@@ -57,7 +59,7 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   // 5. images + encodage
   const blob = await fabriquerVideo(scenes, audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f),
     { contexteAudio: options.contexteAudio, methode: options.methode });
-  return { blob, total, lufs, scenes: scenes.length, nouveaux };
+  return { blob, total, lufs, scenes: scenes.length, nouveaux, voixGardees: reutilisees, voixTotal: aGenerer };
 }
 
 // Reel court : le verset de la dernière slide lu par la voix, mot à mot.
@@ -69,7 +71,13 @@ export async function creerReelVerset(etude, options = {}, etape = () => {}) {
   for (const p of fin.persos) specs[p.id] = (await obtenir(descriptions[p.id] || { id: p.id, nom: p.id, type: "homme" })).spec;
   let buffer = null;
   if (options.voix) buffer = await decoder(options.voix);
-  else if (options.cle) { etape("Voix du verset…", 0); buffer = await decoder(await genererVoix(fin.titre, options.cle, options.voiceId)); }
+  let gardee = false;
+  if (!options.voix && options.cle) {
+    etape("Voix du verset…", 0);
+    const v = await voixGardeeOuGeneree(fin.titre, options.cle, options.voiceId);
+    gardee = v.gardee;
+    buffer = await decoder(v.octets);
+  }
   const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
   const info = buffer ? { duree: buffer.duration, env: enveloppe(buffer.getChannelData(0), buffer.sampleRate) } : null;
   const scene = new SceneVerset(etude, specs, mesure, info, appelPartage(etude), await chargerDecors());
@@ -81,5 +89,5 @@ export async function creerReelVerset(etude, options = {}, etape = () => {}) {
   }
   const blob = await fabriquerVideo([scene], audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f),
     { contexteAudio: options.contexteAudio, methode: options.methode });
-  return { blob, total: scene.duree, lufs, scenes: 1, nouveaux: [] };
+  return { blob, total: scene.duree, lufs, scenes: 1, nouveaux: [], voixGardees: gardee ? 1 : 0, voixTotal: buffer ? 1 : 0 };
 }

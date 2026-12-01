@@ -103,8 +103,8 @@ def parse_bloc(text):
 
     if not etude["slides"]:
         raise BlocError("Je ne trouve aucune slide (---SLIDE---).")
-    if len(etude["slides"]) > 10:
-        raise BlocError(f"Le bloc contient {len(etude['slides'])} slides : Instagram en accepte 10 au maximum.")
+    if len(etude["slides"]) > 20:
+        raise BlocError(f"Le bloc contient {len(etude['slides'])} slides : Instagram en accepte 20 au maximum.")
     noms = {"titre": "le titre", "fr": "le texte français", "en": "la traduction anglaise"}
     for i, s in enumerate(etude["slides"]):
         manque = [noms[k] for k in noms if not s[k]]

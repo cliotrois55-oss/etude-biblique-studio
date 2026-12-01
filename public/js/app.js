@@ -2,7 +2,7 @@ import { parseBloc, BlocError, versBloc } from "./bloc.js";
 import { chargerPolices, slideCanvas, typoFR } from "./slide.js";
 import { creerZip } from "./zip.js";
 import { creerReel, creerReelVerset } from "./reel/reel.js";
-import { storyCouverture, storySondage, fondEcran } from "./formats.js";
+import { storyCouverture, storySondage, fondEcran, couvertureCarrousel, couvertureReel } from "./formats.js";
 import { obtenir, dessiner as dessinerPerso } from "./reel/personnages.js";
 import { Cairo } from "./reel/cairo.js";
 import { chargerDecors, trouverDecor, dessinerDecor, dessinerDevant } from "./reel/decors.js";
@@ -82,6 +82,17 @@ async function creer(texte) {
   $("etape-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// Personnages de toutes les slides (catalogue, téléphone, ou dessinés depuis le bloc).
+async function specsEtude(etude) {
+  const descriptions = Object.fromEntries(etude.personnages.map((p) => [p.id, p]));
+  const specs = {};
+  for (const id of new Set(etude.slides.flatMap((s) => s.persos.map((p) => p.id))))
+    specs[id] = (await obtenir(descriptions[id] || { id, nom: id, type: "homme" })).spec;
+  return specs;
+}
+const COUV = "etude-biblique:couverture";
+const avecCouverture = () => { try { return localStorage.getItem(COUV) !== "non"; } catch { return true; } };
+
 // Dessine toutes les slides, signale en rouge celles qui débordent.
 let generationCarrousel = 0;
 async function rendreCarrousel() {
@@ -92,6 +103,18 @@ async function rendreCarrousel() {
   const n = etude.slides.length;
   const fichiers = [];
   const alertes = [];
+  if (avecCouverture()) {
+    // couverture illustrée : première image du carrousel, celle de la grille du profil
+    const cv = couvertureCarrousel(etude, await specsEtude(etude), { arobase: arobase(), decors: await chargerDecors() });
+    const f = { nom: `${base}_slide_00_couverture.png`, blob: await enBlob(cv) };
+    fichiers.push(f);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", "Couverture illustrée : l’enregistrer seule");
+    b.append(cv);
+    b.addEventListener("click", () => enregistrer([f]));
+    apercu.append(b);
+  }
   for (let i = 0; i < n; i++) {
     const cv = slideCanvas(etude.slides[i], i, n, { arobase: arobase(), partage: etude.partage });
     const nom = `${base}_slide_${String(i + 1).padStart(2, "0")}.png`;
@@ -110,7 +133,7 @@ async function rendreCarrousel() {
   if (moi !== generationCarrousel) return; // un rendu plus récent a été demandé entre-temps
   $("apercu").replaceChildren(apercu);
   etat.fichiers = fichiers;
-  $("titre-resultat").textContent = `Le carrousel, ${n} slide${n > 1 ? "s" : ""}`;
+  $("titre-resultat").textContent = `Le carrousel, ${n} slide${n > 1 ? "s" : ""}${avecCouverture() ? " et sa couverture" : ""}`;
   const a = $("alertes");
   a.innerHTML = "";
   a.hidden = !alertes.length;
@@ -157,7 +180,7 @@ $("ed-valider").addEventListener("click", async (e) => {
   await rendreFormats();
   message(`Slide ${slideEditee + 1} corrigée ✓`);
 });
-$("ed-image").addEventListener("click", (e) => { e.preventDefault(); $("editeur").close(); enregistrer([etat.fichiers[slideEditee]]); });
+$("ed-image").addEventListener("click", (e) => { e.preventDefault(); $("editeur").close(); enregistrer([etat.fichiers[slideEditee + (avecCouverture() ? 1 : 0)]]); });
 $("ed-fermer").addEventListener("click", (e) => { e.preventDefault(); $("editeur").close(); });
 
 // ---------- consigne ChatGPT ----------
@@ -179,6 +202,12 @@ $("btn-consigne").addEventListener("click", async () => {
 });
 
 // ---------- réglage du @ ----------
+$("couverture").checked = avecCouverture();
+$("couverture").addEventListener("change", async () => {
+  try { localStorage.setItem(COUV, $("couverture").checked ? "oui" : "non"); } catch {}
+  if (etat) await rendreCarrousel();
+});
+
 $("arobase").value = arobase();
 $("arobase").addEventListener("change", async () => {
   try { localStorage.setItem(ARO, $("arobase").value.trim().replace(/^@+/, "")); } catch {}
@@ -368,6 +397,9 @@ async function lancerReel(type) {
     $("btn-reel").hidden = true;
     $("reel-resultat").hidden = false;
     const notes = [`${type === "verset" ? "Reel verset" : "Reel"} prêt ✓ (${Math.round(r.total)} s)`];
+    if (r.voixGardees) notes.push(r.voixGardees === r.voixTotal
+      ? "Toutes les voix étaient déjà prêtes : aucun crédit ElevenLabs dépensé."
+      : `${r.voixGardees} voix sur ${r.voixTotal} étaient déjà prêtes : crédits économisés.`);
     if (r.nouveaux.length) notes.push(`Nouveau personnage dessiné : ${r.nouveaux.join(", ")}.`);
     notes.push(...avertissements);
     texte("reel-message", notes.join(" "));
@@ -403,13 +435,11 @@ let generationFormats = 0;
 async function rendreFormats() {
   const { etude } = etat;
   const moi = ++generationFormats;
-  const descriptions = Object.fromEntries(etude.personnages.map((p) => [p.id, p]));
-  const specs = {};
-  for (const id of new Set(etude.slides.flatMap((s) => s.persos.map((p) => p.id))))
-    specs[id] = (await obtenir(descriptions[id] || { id, nom: id, type: "homme" })).spec;
+  const specs = await specsEtude(etude);
   const o = { arobase: arobase(), decors: await chargerDecors() };
   const base = slug(etude.livre);
   const liste = [
+    [couvertureReel(etude, specs, o), `${base}_reel_couverture.png`, "Couverture du Reel"],
     [storyCouverture(etude, specs, o), `${base}_story_couverture.png`, "Story couverture"],
     [storySondage(etude, specs, o), `${base}_story_sondage.png`, "Story sondage"],
     [fondEcran(etude, specs, o), `${base}_fond_ecran.png`, "Fond d'écran du verset"],

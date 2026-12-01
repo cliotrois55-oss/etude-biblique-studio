@@ -103,8 +103,8 @@ export function parseBloc(text) {
 
   if (!etude.slides.length)
     throw new BlocError("Je ne trouve aucune slide (---SLIDE---) dans le bloc. Demande à ChatGPT de refaire le bloc final.");
-  if (etude.slides.length > 10)
-    throw new BlocError(`Le bloc contient ${etude.slides.length} slides : Instagram en accepte 10 au maximum. Demande à ChatGPT d'en retirer.`);
+  if (etude.slides.length > 20)
+    throw new BlocError(`Le bloc contient ${etude.slides.length} slides : Instagram en accepte 20 au maximum. Demande à ChatGPT d'en regrouper.`);
   const NOMS = { titre: "le titre", fr: "le texte français", en: "la traduction anglaise" };
   etude.slides.forEach((s, i) => {
     const manque = Object.keys(NOMS).filter((k) => !s[k]).map((k) => NOMS[k]);

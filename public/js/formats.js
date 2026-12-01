@@ -127,3 +127,67 @@ export function fondEcran(etude, specs, options = {}) {
   arobase(ctx, options.arobase, 1600);
   return cv;
 }
+
+// ---------- couvertures illustrées (carrousel 4:5 et Reel 9:16) ----------
+// Même gabarit pour toutes les études (cadre, croix, titre au même endroit) : la grille du profil reste
+// harmonieuse ; la variété vient de l'illustration. Une couleur par série (petit trait sous le titre).
+const COULEURS_SERIE = [
+  [0.85, 0.68, 0.33], // or
+  [0.56, 0.65, 0.48], // olivier
+  [0.48, 0.61, 0.76], // ciel
+  [0.84, 0.60, 0.60], // rose poudré
+  [0.61, 0.55, 0.75], // lavande
+  [0.72, 0.51, 0.35], // terre
+];
+export function couleurSerie(serie) {
+  const s = (serie || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  if (!s) return COULEURS_SERIE[0];
+  const n = [...s].reduce((a, c) => (a * 31 + c.codePointAt(0)) % 1000003, 7);
+  return COULEURS_SERIE[n % COULEURS_SERIE.length];
+}
+
+// La scène illustrée : la première slide qui a des personnages (sinon la couverture), avec son décor
+// (sinon le premier décor du bloc).
+function sceneCouverture(etude, options) {
+  const avec = etude.slides.find((s) => s.persos.length) || etude.slides[0];
+  let decor = trouverDecor(options.decors, avec.lieu);
+  if (!decor) for (const s of etude.slides) { decor = trouverDecor(options.decors, s.lieu); if (decor) break; }
+  return { persos: avec.persos, decor };
+}
+
+function couverture(etude, specs, options, H, y) {
+  const cv = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const ctx = new Cairo(cv);
+  ctx.set_source_rgb(...BG); ctx.paint();
+  rrect(ctx, 55, 55, W - 110, H - 110, 10);
+  ctx.set_source_rgb(...LINE); ctx.set_line_width(2.5); ctx.stroke();
+  const s0 = etude.slides[0];
+  ctext(ctx, "✝", W / 2, y.croix, SANS, 44, MUTED);
+  ctext(ctx, typoFr(s0.etiquette || `ÉTUDE BIBLIQUE · ${etude.livre}`).toUpperCase(), W / 2, y.croix + 62, SANS, 24, MUTED, { spacing: 2 });
+  const fin = titre(ctx, typoFr(s0.titre), y.titre, [76, 70, 64, 58, 52]);
+  const c = couleurSerie(etude.serie);
+  ctx.set_source_rgb(...c); rrect(ctx, W / 2 - 60, fin + 38, 120, 6, 3); ctx.fill();
+  const { persos: ps, decor } = sceneCouverture(etude, options);
+  // fenêtre aux proportions exactes du décor (900×590) : rien n'est rogné, les moutons restent entiers
+  const fen = { x: 95, y: fin + 80, w: W - 190, h: Math.round((W - 190) * 590 / 900), r: 34 };
+  y = { ...y, basFenetre: fen.y + fen.h };
+  if (decor) dessinerDecor(ctx, options.decors, decor, 1.2, fen);
+  else lueur(ctx, fen.y + fen.h * 0.6, 420, 0.4);
+  persos(ctx, ps.map((p) => ({ ...p, humeur: p.humeur === "doute" ? "neutre" : p.humeur })), specs, fen.y + fen.h - 30, ps.length >= 3 ? 0.95 : 1.0);
+  if (decor) dessinerDevant(ctx, options.decors, decor, 1.2, fen);
+  const bas = y.basFenetre;
+  if (etude.serie) ctext(ctx, typoFr(etude.serie), W / 2, bas + 62, SERIF, 34, c.map((v) => v * 0.8), { italic: true, maxw: 860 });
+  ctext(ctx, y.invite, W / 2, bas + (etude.serie ? 112 : 70), SANS, 26, MUTED);
+  if (options.arobase) ctext(ctx, "@" + options.arobase.replace(/^@+/, ""), W / 2, H - 82, SANS, 22, MUTED);
+  return cv;
+}
+
+// Première image du carrousel (1080×1350) : c'est elle qui apparaît dans la grille du profil.
+export function couvertureCarrousel(etude, specs, options = {}) {
+  return couverture(etude, specs, options, 1350, { croix: 140, titre: 318, invite: "Glisse pour lire l’étude" });
+}
+
+// Couverture du Reel (1080×1920) : tout l'important dans la zone 3:4 centrale (y 240 à 1680) que montre la grille.
+export function couvertureReel(etude, specs, options = {}) {
+  return couverture(etude, specs, options, 1920, { croix: 445, titre: 623, invite: "Regarde l’étude en vidéo" });
+}
