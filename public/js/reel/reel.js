@@ -1,7 +1,7 @@
 // Bloc → Reel MP4, entièrement dans le téléphone (même procédure que reel/reel.py).
 import { Cairo } from "./cairo.js";
 import { obtenir } from "./personnages.js";
-import { plan, slidesGardees } from "./scenes.js";
+import { plan, slidesGardees, enveloppe, SceneVerset, appelPartage, DEBUT_VOIX } from "./scenes.js";
 import { decoder, genererVoix, mixer, normaliser } from "./audio.js";
 import { fabriquerVideo } from "./video.js";
 
@@ -40,7 +40,8 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
 
   // 3. plan des scènes (durée = voix + ~1 s)
   const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
-  const { scenes, pistes, total } = plan(etude, specs, buffers.map((b) => (b ? b.duration : null)), mesure, avertir);
+  const envs = buffers.map((b) => b && enveloppe(b.getChannelData(0), b.sampleRate));
+  const { scenes, pistes, total } = plan(etude, specs, buffers.map((b) => (b ? b.duration : null)), mesure, avertir, envs);
 
   // 4. son mixé et normalisé
   let audio = null, lufs = null;
@@ -55,4 +56,28 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   const blob = await fabriquerVideo(scenes, audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f),
     { contexteAudio: options.contexteAudio, methode: options.methode });
   return { blob, total, lufs, scenes: scenes.length, nouveaux };
+}
+
+// Reel court : le verset de la dernière slide lu par la voix, mot à mot.
+export async function creerReelVerset(etude, options = {}, etape = () => {}) {
+  etape("Préparation…", 0);
+  const fin = etude.slides[etude.slides.length - 1];
+  const descriptions = Object.fromEntries(etude.personnages.map((p) => [p.id, p]));
+  const specs = {};
+  for (const p of fin.persos) specs[p.id] = (await obtenir(descriptions[p.id] || { id: p.id, nom: p.id, type: "homme" })).spec;
+  let buffer = null;
+  if (options.voix) buffer = await decoder(options.voix);
+  else if (options.cle) { etape("Voix du verset…", 0); buffer = await decoder(await genererVoix(fin.titre, options.cle, options.voiceId)); }
+  const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
+  const info = buffer ? { duree: buffer.duration, env: enveloppe(buffer.getChannelData(0), buffer.sampleRate) } : null;
+  const scene = new SceneVerset(etude, specs, mesure, info, appelPartage(etude));
+  let audio = null, lufs = null;
+  if (buffer) {
+    etape("Mixage du son…", 0);
+    await new Promise((r) => setTimeout(r, 0));
+    ({ buffer: audio, lufs } = normaliser(mixer([{ buffer, debut: DEBUT_VOIX }], scene.duree)));
+  }
+  const blob = await fabriquerVideo([scene], audio, (f, texte) => etape(texte || "Fabrication de la vidéo…", f),
+    { contexteAudio: options.contexteAudio, methode: options.methode });
+  return { blob, total: scene.duree, lufs, scenes: 1, nouveaux: [] };
 }

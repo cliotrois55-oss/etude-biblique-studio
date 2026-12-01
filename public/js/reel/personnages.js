@@ -132,13 +132,21 @@ function p_bouche_o(ctx, x, y) {
   ctx.set_source_rgb(...BROWN); ellipse(ctx, x, y, 9, 12); ctx.fill();
 }
 
+// Bouche qui parle : o = ouverture de 0 à 1 (suit le volume de la voix).
+function p_bouche_parle(ctx, x, y, o) {
+  const ry = 3 + 12 * o;
+  ctx.set_source_rgb(...BROWN); ellipse(ctx, x, y, 12, ry); ctx.fill();
+  if (o > 0.3) { ctx.set_source_rgb(0.93, 0.55, 0.55); ellipse(ctx, x, y + ry * 0.45, 7, ry * 0.4); ctx.fill(); }
+}
+
 function p_aureole(ctx, hy, t) {
   ctx.set_source_rgb(...GOLD); ctx.set_line_width(10);
   ellipse(ctx, 0, hy - 125 + Math.sin(t * 3) * 4, 60, 16); ctx.stroke();
 }
 
 // ---------- assemblage ----------
-export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0) {
+// bouche : null (ne parle pas) ou ouverture 0..1 quand le personnage parle
+export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, bouche = null) {
   const mv = spec.mouvement;
   s = s * (spec.echelle ?? 1.0);
   const osc = Math.sin(t * mv.vitesse + (mv.phase || 0)) * mv.amplitude;
@@ -185,7 +193,8 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0) {
     p_sourcils(ctx, hy, spec.sourcils.couleur, lift);
   }
   let so = spec.sourire;
-  if (humeur === "surprise") p_bouche_o(ctx, 0, hy + (so ? so.dy : 46) - 2);
+  if (bouche !== null && bouche > 0.08) p_bouche_parle(ctx, 0, hy + (so ? so.dy - 2 : spec.barbe ? 58 : 44), bouche);
+  else if (humeur === "surprise") p_bouche_o(ctx, 0, hy + (so ? so.dy : 46) - 2);
   else if (so || humeur === "joie") {
     so = so || { dy: 46, w: 13 };
     smile(ctx, 0, hy + so.dy, so.w);

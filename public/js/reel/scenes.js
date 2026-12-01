@@ -25,7 +25,7 @@ function phrases(t) {
 const CHARNIERES = new Set(["et", "ou", "mais", "qui", "que", "qu’il", "qu’elle", "à", "au", "aux", "de", "du", "des", "pour",
   "dans", "avec", "sans", "sur", "par", "en", "ni", "car", "comme", "quand", "si", "parce", "lorsque", "où"]);
 
-function couperTitre(ctx, texte, size, maxw) {
+export function couperTitre(ctx, texte, size, maxw) {
   font(ctx, SERIF, size, { bold: true });
   const w = (s) => ctx.text_extents(s).x_advance;
   const mots = texte.split(" ");
@@ -48,9 +48,31 @@ function teteHaut(spec, y, s) {
   return y - (Math.abs(t.y) + t.ry) * s * (spec.echelle ?? 1.0);
 }
 
+// Bouton de fin du Reel : la phrase PARTAGE du bloc, sinon une des phrases par défaut (choisie d'après le livre).
+const APPELS = ["Enregistre pour méditer  ♡", "Envoie-le à quelqu'un qui en a besoin  ↗", "Partage-le à une personne qui compte pour toi  ↗"];
+export function appelPartage(etude) {
+  if ((etude.partage || "").trim()) return typoFr(etude.partage.trim());
+  const n = [...(etude.livre || "")].reduce((s, c) => s + c.codePointAt(0), 0);
+  return APPELS[n % APPELS.length];
+}
+
+// Ouverture de bouche image par image (30 i/s) à partir du son d'une voix (mono, n'importe quel taux).
+export function enveloppe(echantillons, taux) {
+  const pas = taux / 30, n = Math.ceil(echantillons.length / pas);
+  const rms = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const a = Math.floor(k * pas), b = Math.min(echantillons.length, Math.floor((k + 1) * pas));
+    let s = 0; for (let i = a; i < b; i++) s += echantillons[i] * echantillons[i];
+    rms[k] = Math.sqrt(s / Math.max(1, b - a));
+  }
+  const m = rms.reduce((a, v) => Math.max(a, v), 0) || 1;
+  return rms.map((v) => { const o = Math.min(1, v / (0.6 * m)); return o < 0.12 ? 0 : o; });
+}
+
 export class Scene {
-  constructor(slide, specs, final, duree, mesure, avertir = () => {}) {
-    this.slide = slide; this.final = final; this.duree = duree;
+  // voix : { duree, env } (env = ouverture de bouche par image) ou null ; appel : texte du bouton final
+  constructor(slide, specs, final, duree, mesure, avertir = () => {}, infoVoix = null, appel = APPELS[0]) {
+    this.slide = slide; this.final = final; this.duree = duree; this.appel = appel;
     this.label = typoFr(slide.etiquette || "").toUpperCase();
     this.ref = typoRef(slide.ref || "");
     const voix = slide.voix || "";
@@ -100,6 +122,28 @@ export class Scene {
     }
     const finBulles = this.bulles.length ? this.bulles[this.bulles.length - 1][2] + 0.7 : 0;
     this.tSousTitres = Math.max(this.titre.length ? 2.4 : 1.8, finBulles);
+
+    // qui parle et quand (temps réel de la scène) : celui qui dit la citation, pendant la citation
+    // (moment estimé d'après sa place dans le texte) ; sinon le personnage principal raconte.
+    this.parole = null;
+    const iv = infoVoix;
+    if (iv && persos.length && iv.env) {
+      if (this.bulles.length) {
+        const a = iv.texte.indexOf("«"), b = iv.texte.lastIndexOf("»"), L = iv.texte.length;
+        this.parole = { qui: orateur, debut: DEBUT_VOIX + iv.duree * a / L, fin: DEBUT_VOIX + iv.duree * (b + 1) / L, env: iv.env };
+      } else {
+        let qui = persos.findIndex(([, sp]) => sp.mouvement.type !== "flotte");
+        if (qui < 0) qui = 0;
+        this.parole = { qui, debut: DEBUT_VOIX, fin: DEBUT_VOIX + iv.duree, env: iv.env };
+      }
+    }
+  }
+
+  // ouverture de la bouche du personnage i au temps réel tr (null s'il ne parle pas)
+  bouche(i, tr) {
+    const p = this.parole;
+    if (!p || p.qui !== i || tr == null || tr < p.debut || tr > p.fin) return null;
+    return p.env[Math.floor((tr - DEBUT_VOIX) * 30)] || 0;
   }
 
   humeur(i, t) {
@@ -108,7 +152,7 @@ export class Scene {
     return p.humeur;
   }
 
-  dessiner(ctx, t) {
+  dessiner(ctx, t, tr = null) {
     chrome(ctx, this.label, t, this.ref);
     if (this.final) {
       const g = prog(t, 0.0, 1.2);
@@ -125,8 +169,8 @@ export class Scene {
     ctx.save(); ctx.translate(0, -60);
     this.persos.forEach(([, sp], i) => {
       const [x, y, s, debut] = this.places[i];
-      const h = this.humeur(i, t);
-      pop(ctx, t, debut, x, y, () => dessinerPerso(ctx, sp, x, y, s, t, h));
+      const h = this.humeur(i, t), b = this.bouche(i, tr);
+      pop(ctx, t, debut, x, y, () => dessinerPerso(ctx, sp, x, y, s, t, h, 1.0, b));
     });
     if (this.persos.length === 2 && this.titre.length && !this.final) {
       const p = prog(t, 0.9, 0.6);
@@ -167,9 +211,13 @@ export class Scene {
     if (this.final) {
       const p = prog(t, this.tSousTitres + 1.8, 0.6);
       if (p > 0) {
-        ctx.save(); rrect(ctx, W / 2 - 300, 1580 + (1 - p) * 20, 600, 74, 37);
+        font(ctx, SANS, 30);
+        const lignes = wrap(ctx, this.appel, 860).slice(0, 2);
+        const larg = Math.max(600, ...lignes.map((l) => ctx.text_extents(l).x_advance + 90));
+        const h = 74 + (lignes.length - 1) * 40;
+        ctx.save(); rrect(ctx, W / 2 - larg / 2, 1580 + (1 - p) * 20, larg, h, 37);
         ctx.set_source_rgba(...BROWN, p); ctx.fill(); ctx.restore();
-        ctext(ctx, "Enregistre pour méditer  ♡", W / 2, 1628 + (1 - p) * 20, SANS, 30, BG, { alpha: p, maxw: 900 });
+        ctext(ctx, lignes.join("\n"), W / 2, 1628 + (1 - p) * 20, SANS, 30, BG, { alpha: p, maxw: 900, lh: 40 / 30 });
       }
     }
   }
@@ -180,8 +228,8 @@ export function slidesGardees(etude) {
   return etude.slides.filter((s) => (s.voix || "").trim() || s.persos.length);
 }
 
-// durees[i] = durée de la voix de la scène i (en s), ou null si pas de voix
-export function plan(etude, specs, dureesVoix, mesure, avertir) {
+// durees[i] = durée de la voix de la scène i (en s), ou null si pas de voix ; envs[i] = enveloppe de bouche
+export function plan(etude, specs, dureesVoix, mesure, avertir, envs = []) {
   const gardees = slidesGardees(etude);
   const scenes = [], pistes = [];
   let debut = 0;
@@ -190,7 +238,8 @@ export function plan(etude, specs, dureesVoix, mesure, avertir) {
     let duree = Math.max(MINIMUM, v != null ? v + MARGE_VOIX : 0);
     if (i === gardees.length - 1) duree += BONUS_FINAL;
     duree = Math.round(duree * 30) / 30;
-    scenes.push(new Scene(s, specs, i === gardees.length - 1, duree, mesure, avertir));
+    const voix = v != null ? { duree: v, env: envs[i] || null, texte: s.voix || "" } : null;
+    scenes.push(new Scene(s, specs, i === gardees.length - 1, duree, mesure, avertir, voix, appelPartage(etude)));
     if (v != null) pistes.push({ scene: i, debut: debut + DEBUT_VOIX });
     debut += duree;
   });
@@ -204,10 +253,91 @@ export function image(ctx, scenes, i, t) {
   rrect(ctx, 50, 50, W - 100, H - 100, 14);
   ctx.set_source_rgb(...LINE); ctx.set_line_width(3); ctx.stroke();
   ctx.push_group();
-  sc.dessiner(ctx, t * SLOW);
+  sc.dessiner(ctx, t * SLOW, t);
   ctx.pop_group_to_source();
   let a = 1.0;
   if (i > 0) a = Math.min(a, t / FONDU);
   if (i < scenes.length - 1) a = Math.min(a, (sc.duree - t) / FONDU);
   ctx.paint_with_alpha(clamp(a));
+}
+
+// ---------- Reel verset (10 à 15 s) : le verset de la dernière slide apparaît mot à mot avec la voix ----------
+export class SceneVerset {
+  // infoVoix : { duree, env } ou null (sans voix, les mots apparaissent sur 6 s)
+  constructor(etude, specs, mesure, infoVoix = null, appel = APPELS[0]) {
+    const s = etude.slides[etude.slides.length - 1];
+    this.final = true;
+    this.appel = appel;
+    this.ref = typoRef(s.ref || "");
+    this.label = "UN VERSET À GARDER";
+    this.texte = typoFr(s.titre);
+    this.voix = infoVoix;
+    const dureeMots = infoVoix ? infoVoix.duree : 6;
+    this.duree = Math.round(Math.max(8, (infoVoix ? infoVoix.duree + MARGE_VOIX : 7) + BONUS_FINAL + 1) * 30) / 30;
+    // mise en page fixe : les mots ne bougent pas quand les suivants apparaissent
+    let lignes, size;
+    // la plus grande taille qui tient sur 2 lignes ; à défaut, 3 lignes à la plus petite taille
+    for (size of [92, 84, 76, 68, 60]) { lignes = couperTitre(mesure, this.texte, size, 940); if (lignes.length <= 2) break; }
+    this.taille = size;
+    font(mesure, SERIF, size, { bold: true });
+    const espace = mesure.text_extents(" ").x_advance;
+    const total = this.texte.length;
+    let pos = 0;
+    this.mots = [];
+    lignes.forEach((ligne, li) => {
+      const mots = ligne.split(" ");
+      const larg = mesure.text_extents(ligne).x_advance;
+      let x = W / 2 - larg / 2;
+      for (const m of mots) {
+        const i = this.texte.indexOf(m, pos); pos = i + m.length;
+        this.mots.push({ m, x, ligne: li, t: DEBUT_VOIX + dureeMots * Math.max(0, i) / total });
+        x += mesure.text_extents(m).x_advance + espace;
+      }
+    });
+    this.y0 = 560 - (lignes.length - 1) * size * 0.64 + 120;
+    const ps = s.persos.filter((p) => specs[p.id]).slice(0, 3);
+    this.persos = ps.map((p) => [p, specs[p.id]]);
+    let qui = this.persos.findIndex(([, sp]) => sp.mouvement.type !== "flotte");
+    this.qui = qui < 0 ? 0 : qui;
+    this.finMots = DEBUT_VOIX + dureeMots;
+  }
+
+  dessiner(ctx, t, tr = null) {
+    tr = tr ?? t / SLOW;
+    chrome(ctx, this.label, t, this.ref);
+    const g = prog(t, 0.0, 1.2);
+    if (g > 0) {
+      ctx.set_source(ctx.radial_gradient(W / 2, 1000, 40, W / 2, 1000, 560, [[0, 1, 0.92, 0.70, 0.5 * g], [1, 1, 0.92, 0.70, 0]]));
+      ctx.paint();
+    }
+    font(ctx, SERIF, this.taille, { bold: true });
+    for (const w of this.mots) {
+      const p = ease_out(prog(tr, w.t, 0.35));
+      if (p <= 0) continue;
+      ctx.set_source_rgba(...BROWN, p);
+      ctx.show_text_at(w.m, w.x, this.y0 + w.ligne * this.taille * 1.28 + (1 - p) * 14);
+    }
+    const n = this.persos.length;
+    const pos = n === 1 ? [540] : n === 2 ? [320, 760] : [250, 540, 830];
+    ctx.save(); ctx.translate(0, -60);
+    this.persos.forEach(([p, sp], i) => {
+      const y = sp.mouvement.type === "flotte" ? 1250 : 1300;
+      let b = null;
+      if (i === this.qui && this.voix && this.voix.env && tr >= DEBUT_VOIX && tr <= this.finMots)
+        b = this.voix.env[Math.floor((tr - DEBUT_VOIX) * 30)] || 0;
+      pop(ctx, t, 0.3 + 0.3 * i, pos[i], y, () => dessinerPerso(ctx, sp, pos[i], y, n === 3 ? 0.7 : 0.8, t, p.humeur, 1.0, b));
+    });
+    sparkles(ctx, t, [[170, 760, 26], [920, 740, 30], [330, 900, 18], [760, 870, 20], [980, 990, 16], [110, 1020, 18]], 1.0);
+    ctx.restore();
+    const p = prog(tr, this.finMots + 0.6, 0.6);
+    if (p > 0) {
+      font(ctx, SANS, 30);
+      const lignes = wrap(ctx, this.appel, 860).slice(0, 2);
+      const larg = Math.max(600, ...lignes.map((l) => ctx.text_extents(l).x_advance + 90));
+      const h = 74 + (lignes.length - 1) * 40;
+      ctx.save(); rrect(ctx, W / 2 - larg / 2, 1580 + (1 - p) * 20, larg, h, 37);
+      ctx.set_source_rgba(...BROWN, p); ctx.fill(); ctx.restore();
+      ctext(ctx, lignes.join("\n"), W / 2, 1628 + (1 - p) * 20, SANS, 30, BG, { alpha: p, maxw: 900, lh: 40 / 30 });
+    }
+  }
 }

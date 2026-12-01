@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v6";
+const VERSION = "v7";
 const FICHIERS = [
   "./",
   "index.html",
@@ -7,6 +7,8 @@ const FICHIERS = [
   "manifest.webmanifest",
   "js/app.js",
   "js/bloc.js",
+  "js/formats.js",
+  "consigne-chatgpt.md",
   "js/slide.js",
   "js/zip.js",
   "js/reel/audio.js",

@@ -29,12 +29,15 @@
       <button id="btn-creer" class="btn" type="button">Créer le carrousel</button>
     </details>
     <p id="erreur" class="erreur" role="alert" hidden></p>
+    <button id="btn-consigne" class="btn discret" type="button">Copier la consigne ChatGPT</button>
+    <p id="consigne-message" class="message" role="status" hidden></p>
   </section>
 
   <section id="etape-resultat" class="carte" hidden>
     <h2><span class="num">2</span> <span id="titre-resultat">Ton carrousel</span></h2>
     <div id="apercu" class="apercu" aria-label="Aperçu des slides"></div>
-    <p class="aide">Glisse pour voir toutes les slides. Touche une slide pour l'enregistrer seule.</p>
+    <div id="alertes" class="erreur" role="alert" hidden></div>
+    <p class="aide">Glisse pour voir toutes les slides. Touche une slide pour corriger son texte.</p>
     <button id="btn-enregistrer" class="btn principal" type="button">⬇️ Enregistrer les images</button>
     <button id="btn-legende" class="btn" type="button">📝 Copier la légende</button>
     <p id="message" class="message" role="status" hidden></p>
@@ -67,8 +70,43 @@
     </details>
   </section>
 
+  <section id="etape-plus" class="carte" hidden>
+    <h2><span class="num">4</span> Plus de publications</h2>
+    <p class="aide gauche">Avec la même étude : une Story pour l'annoncer, une Story sondage, un fond d'écran du verset, et un Reel court du verset.</p>
+    <div id="formats" class="apercu formats" aria-label="Stories et fond d'écran"></div>
+    <p class="aide">Touche une image pour l'enregistrer.</p>
+    <button id="btn-formats" class="btn" type="button">⬇️ Enregistrer les 3 images</button>
+    <button id="btn-reel-verset" class="btn" type="button">🎞️ Créer le Reel verset (15 s)</button>
+    <p id="formats-message" class="message" role="status" hidden></p>
+  </section>
+
+  <section class="carte reglages-generaux">
+    <details>
+      <summary>⚙️ Réglages</summary>
+      <label for="arobase">Ton @ Instagram (affiché en petit sur chaque image)</label>
+      <input id="arobase" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ton_compte">
+    </details>
+  </section>
+
   <button id="btn-recommencer" class="btn discret" type="button" hidden>Recommencer avec un autre texte</button>
 </main>
+
+<dialog id="editeur">
+  <form method="dialog">
+    <h2 id="editeur-titre">Slide</h2>
+    <label for="ed-etiquette">Étiquette</label><input id="ed-etiquette" type="text">
+    <label for="ed-titre">Titre</label><textarea id="ed-titre" rows="2"></textarea>
+    <label for="ed-fr">Français</label><textarea id="ed-fr" rows="4"></textarea>
+    <label for="ed-en">Anglais</label><textarea id="ed-en" rows="4"></textarea>
+    <label for="ed-ref">Référence</label><input id="ed-ref" type="text">
+    <label for="ed-voix">Voix du Reel</label><textarea id="ed-voix" rows="3"></textarea>
+    <div id="ed-partage-bloc"><label for="ed-partage">Phrase de partage (en bas de la dernière slide)</label><textarea id="ed-partage" rows="2"></textarea></div>
+    <p id="ed-message" class="erreur-texte"></p>
+    <button id="ed-valider" class="btn principal">✓ Valider la correction</button>
+    <button id="ed-image" class="btn">⬇️ Enregistrer cette image</button>
+    <button id="ed-fermer" class="btn discret">Fermer</button>
+  </form>
+</dialog>
 
 <footer>
   <p>Gratuit · fonctionne sans connexion une fois ouvert · seul le texte des voix est envoyé à ElevenLabs.</p>

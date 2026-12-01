@@ -1,7 +1,9 @@
-import { parseBloc, BlocError } from "./bloc.js";
+import { parseBloc, BlocError, versBloc } from "./bloc.js";
 import { chargerPolices, slideCanvas } from "./slide.js";
 import { creerZip } from "./zip.js";
-import { creerReel } from "./reel/reel.js";
+import { creerReel, creerReelVerset } from "./reel/reel.js";
+import { storyCouverture, storySondage, fondEcran } from "./formats.js";
+import { obtenir } from "./reel/personnages.js";
 import { listeVoix, VoixError } from "./reel/audio.js";
 import { diagnostic } from "./reel/video.js";
 
@@ -31,6 +33,9 @@ function message(msg) {
 
 const enBlob = (cv) => new Promise((ok) => cv.toBlob(ok, "image/png"));
 
+const ARO = "etude-biblique:arobase";
+const arobase = () => { try { return localStorage.getItem(ARO) || ""; } catch { return ""; } };
+
 async function creer(texte) {
   afficherErreur("");
   message("");
@@ -47,32 +52,111 @@ async function creer(texte) {
     afficherErreur("Les polices n'ont pas pu se charger. Vérifie ta connexion internet puis réessaie.");
     return;
   }
+  etat = { etude, fichiers: [] };
+  await rendreCarrousel();
+  try { localStorage.setItem(MEMOIRE, texte); } catch {}
+  $("etape-resultat").hidden = false;
+  $("etape-reel").hidden = false;
+  $("etape-plus").hidden = false;
+  $("btn-recommencer").hidden = false;
+  reinitialiserReel();
+  await rendreFormats();
+  $("etape-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Dessine toutes les slides, signale en rouge celles qui débordent.
+async function rendreCarrousel() {
+  const { etude } = etat;
   const apercu = $("apercu");
   apercu.innerHTML = "";
   const base = slug(etude.livre);
   const n = etude.slides.length;
   const fichiers = [];
+  const alertes = [];
   for (let i = 0; i < n; i++) {
-    const cv = slideCanvas(etude.slides[i], i, n);
+    const cv = slideCanvas(etude.slides[i], i, n, { arobase: arobase(), partage: etude.partage });
     const nom = `${base}_slide_${String(i + 1).padStart(2, "0")}.png`;
-    const blob = await enBlob(cv);
-    fichiers.push({ nom, blob });
+    fichiers.push({ nom, blob: await enBlob(cv) });
     const b = document.createElement("button");
     b.type = "button";
-    b.setAttribute("aria-label", `Enregistrer la slide ${i + 1}`);
+    b.setAttribute("aria-label", `Slide ${i + 1} : corriger ou enregistrer`);
+    if (cv.debordements.length) {
+      b.classList.add("alerte");
+      cv.debordements.forEach((d) => alertes.push(`Slide ${i + 1} : ${d}.`));
+    }
     b.append(cv);
-    b.addEventListener("click", () => enregistrer([fichiers[i]]));
+    b.addEventListener("click", () => ouvrirEditeur(i));
     apercu.append(b);
   }
-  etat = { etude, fichiers };
-  try { localStorage.setItem(MEMOIRE, texte); } catch {}
+  etat.fichiers = fichiers;
   $("titre-resultat").textContent = `Ton carrousel ${etude.livre ? "· " + etude.livre : ""} (${n} slides)`;
-  $("etape-resultat").hidden = false;
-  $("etape-reel").hidden = false;
-  $("btn-recommencer").hidden = false;
-  reinitialiserReel();
-  $("etape-resultat").scrollIntoView({ behavior: "smooth", block: "start" });
+  const a = $("alertes");
+  a.innerHTML = "";
+  a.hidden = !alertes.length;
+  if (alertes.length) {
+    const t = document.createElement("strong");
+    t.textContent = "⚠️ Du texte dépasse (slides en rouge). Touche la slide pour raccourcir :";
+    a.append(t);
+    for (const m of alertes) { const p = document.createElement("div"); p.textContent = m; a.append(p); }
+  }
 }
+
+// ---------- correction sur la slide ----------
+const CHAMPS = ["etiquette", "titre", "fr", "en", "ref", "voix"];
+let slideEditee = -1;
+
+function ouvrirEditeur(i) {
+  slideEditee = i;
+  const s = etat.etude.slides[i];
+  $("editeur-titre").textContent = `Slide ${i + 1}`;
+  for (const k of CHAMPS) $(`ed-${k}`).value = s[k] || "";
+  const pt = $("ed-partage-bloc");
+  pt.hidden = i !== etat.etude.slides.length - 1;
+  $("ed-partage").value = etat.etude.partage || "";
+  $("editeur").showModal();
+}
+
+$("ed-valider").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const s = etat.etude.slides[slideEditee];
+  for (const k of CHAMPS) s[k] = $(`ed-${k}`).value.replace(/\s*\n\s*/g, " ").trim();
+  if (slideEditee === etat.etude.slides.length - 1) etat.etude.partage = $("ed-partage").value.trim();
+  if (!s.titre || !s.fr || !s.en) { $("ed-message").textContent = "Le titre, le français et l'anglais ne peuvent pas être vides."; return; }
+  $("ed-message").textContent = "";
+  $("editeur").close();
+  try { localStorage.setItem(MEMOIRE, versBloc(etat.etude)); } catch {}
+  await rendreCarrousel();
+  reinitialiserReel();
+  await rendreFormats();
+  message(`Slide ${slideEditee + 1} corrigée ✓`);
+});
+$("ed-image").addEventListener("click", (e) => { e.preventDefault(); $("editeur").close(); enregistrer([etat.fichiers[slideEditee]]); });
+$("ed-fermer").addEventListener("click", (e) => { e.preventDefault(); $("editeur").close(); });
+
+// ---------- consigne ChatGPT ----------
+$("btn-consigne").addEventListener("click", async () => {
+  let texte = "";
+  for (const u of ["consigne-chatgpt.md", "../prompts/consigne-chatgpt.md"]) {
+    try { const r = await fetch(u); if (r.ok) { texte = await r.text(); break; } } catch {}
+  }
+  texte = texte.replace(/^#.*\n+/, "").trim();
+  if (!texte) { afficherErreur("La consigne n'a pas pu être chargée. Vérifie ta connexion internet."); return; }
+  try {
+    await navigator.clipboard.writeText(texte);
+    $("consigne-message").textContent = "Consigne copiée ✓ Colle-la dans les instructions de ton Projet ChatGPT « Étude biblique ».";
+  } catch {
+    $("bloc").value = texte; $("saisie").open = true;
+    $("consigne-message").textContent = "Copie automatique impossible : la consigne est dans la zone de texte, copie-la à la main.";
+  }
+  $("consigne-message").hidden = false;
+});
+
+// ---------- réglage du @ ----------
+$("arobase").value = arobase();
+$("arobase").addEventListener("change", async () => {
+  try { localStorage.setItem(ARO, $("arobase").value.trim().replace(/^@+/, "")); } catch {}
+  if (etat) { await rendreCarrousel(); await rendreFormats(); }
+});
 
 function telecharger(blob, nom) {
   const a = document.createElement("a");
@@ -136,6 +220,7 @@ $("btn-enregistrer").addEventListener("click", () => etat && enregistrer(etat.fi
 $("btn-legende").addEventListener("click", () => etat && copierLegende());
 $("btn-recommencer").addEventListener("click", () => {
   $("etape-resultat").hidden = true;
+  $("etape-plus").hidden = true;
   $("etape-reel").hidden = true;
   $("btn-recommencer").hidden = true;
   $("bloc").value = "";
@@ -196,7 +281,14 @@ $("cle").value = lire(CLE);
 $("btn-voix").addEventListener("click", verifierCle);
 $("voix").addEventListener("change", () => ecrire(VOIX, $("voix").value));
 
-$("btn-reel").addEventListener("click", async () => {
+$("btn-reel").addEventListener("click", () => lancerReel("complet"));
+$("btn-reel-verset").addEventListener("click", () => {
+  $("etape-reel").scrollIntoView({ behavior: "smooth", block: "start" });
+  lancerReel("verset");
+});
+
+// type : "complet" (le Reel de l'étude) ou "verset" (Reel court du verset)
+async function lancerReel(type) {
   if (!etat) return;
   // Sur iPhone, le son n'est autorisé que s'il est démarré pendant l'appui : on le prépare tout de suite.
   let contexteAudio = null;
@@ -229,7 +321,8 @@ $("btn-reel").addEventListener("click", async () => {
     $("btn-reel").disabled = false;
   }, 5000);
   try {
-    const r = await creerReel(etat.etude, { cle, voiceId, contexteAudio }, (t, f) => {
+    const fabriquer = type === "verset" ? creerReelVerset : creerReel;
+    const r = await fabriquer(etat.etude, { cle, voiceId, contexteAudio }, (t, f) => {
       if (t !== derniere.texte || Math.abs((f || 0) - derniere.f) >= 0.01) derniere = { t: performance.now(), texte: t, f: f || 0 };
       $("reel-etape").textContent = t;
       $("reel-barre").style.width = `${Math.round((f || 0) * 100)}%`;
@@ -237,14 +330,14 @@ $("btn-reel").addEventListener("click", async () => {
     clearInterval(garde);
     texte("reel-erreur", "");
     const ext = r.blob.type.includes("mp4") ? "mp4" : "webm";
-    const nom = `${new Date().toISOString().slice(0, 10)}_${slug(etat.etude.livre)}.${ext}`;
+    const nom = `${new Date().toISOString().slice(0, 10)}_${slug(etat.etude.livre)}${type === "verset" ? "_verset" : ""}.${ext}`;
     reel = { blob: r.blob, nom, url: URL.createObjectURL(r.blob) };
     $("reel-video").src = reel.url;
     $("reel-video").addEventListener("loadedmetadata", () => { $("reel-video").currentTime = 2; }, { once: true });
     $("reel-progres").hidden = true;
     $("btn-reel").hidden = true;
     $("reel-resultat").hidden = false;
-    const notes = [`Reel prêt ✓ (${Math.round(r.total)} s)`];
+    const notes = [`${type === "verset" ? "Reel verset" : "Reel"} prêt ✓ (${Math.round(r.total)} s)`];
     if (r.nouveaux.length) notes.push(`Nouveau personnage dessiné : ${r.nouveaux.join(", ")}.`);
     notes.push(...avertissements);
     texte("reel-message", notes.join(" "));
@@ -260,7 +353,7 @@ $("btn-reel").addEventListener("click", async () => {
     try { await verrou?.release(); } catch {}
     try { if (contexteAudio && contexteAudio.state !== "closed") contexteAudio.close(); } catch {}
   }
-});
+}
 
 $("btn-reel-enregistrer").addEventListener("click", async () => {
   if (!reel) return;
@@ -272,6 +365,37 @@ $("btn-reel-enregistrer").addEventListener("click", async () => {
   telecharger(reel.blob, reel.nom);
   texte("reel-message", "Vidéo téléchargée ✓");
 });
+
+// ---------- autres publications : Story couverture, Story sondage, fond d'écran ----------
+let formats = [];
+async function rendreFormats() {
+  const { etude } = etat;
+  const descriptions = Object.fromEntries(etude.personnages.map((p) => [p.id, p]));
+  const specs = {};
+  for (const id of new Set(etude.slides.flatMap((s) => s.persos.map((p) => p.id))))
+    specs[id] = (await obtenir(descriptions[id] || { id, nom: id, type: "homme" })).spec;
+  const o = { arobase: arobase() };
+  const base = slug(etude.livre);
+  const liste = [
+    [storyCouverture(etude, specs, o), `${base}_story_couverture.png`, "Story couverture"],
+    [storySondage(etude, specs, o), `${base}_story_sondage.png`, "Story sondage"],
+    [fondEcran(etude, specs, o), `${base}_fond_ecran.png`, "Fond d'écran du verset"],
+  ];
+  const zone = $("formats");
+  zone.innerHTML = "";
+  formats = [];
+  for (const [cv, nom, titre] of liste) {
+    const f = { nom, blob: await enBlob(cv) };
+    formats.push(f);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-label", `Enregistrer : ${titre}`);
+    b.append(cv);
+    b.addEventListener("click", () => enregistrer([f]));
+    zone.append(b);
+  }
+}
+$("btn-formats").addEventListener("click", () => formats.length && enregistrer(formats));
 
 // Reprend le dernier carrousel si on rouvre l'appli.
 try {

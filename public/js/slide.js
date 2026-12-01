@@ -29,6 +29,9 @@ export const L = {
   langueEN: { apres: 55.8, size: 18 },
   en: { apres: 120.1, size: 28, interligne: 42, largeur: 820 },
   ref: { y: 1196.6, size: 20 },
+  zone: { largeur: 900, marge: 42 },          // limites pour l'alerte de débordement
+  partage: { size: 22, interligne: 30, largeur: 760, padding: 22 },
+  arobase: { x: 85, size: 15 },
   numero: { y: 1291.6, size: 16 },
 };
 
@@ -154,7 +157,10 @@ export function chargerPolices(base = "fonts/") {
 }
 
 // ---------- la slide ----------
-export function dessinerSlide(ctx, slide, index, total) {
+// options : { arobase: "son_pseudo", partage: "phrase de partage (dernière slide)" }
+// Renvoie { debordements: [...] } : ce qui dépasse de sa zone (la slide est alors signalée en rouge).
+export function dessinerSlide(ctx, slide, index, total, options = {}) {
+  const debordements = [];
   ctx.save();
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = COULEURS.fond;
@@ -171,7 +177,9 @@ export function dessinerSlide(ctx, slide, index, total) {
   centre(ctx, "✝", L.croix.y);
 
   font(ctx, SANS, L.etiquette.size);
-  centre(ctx, typoFR(slide.etiquette || "").toUpperCase(), L.etiquette.y, L.etiquette.espacement);
+  const etiquette = typoFR(slide.etiquette || "").toUpperCase();
+  if (largeur(ctx, etiquette) > L.zone.largeur) debordements.push("l'étiquette est trop longue");
+  centre(ctx, etiquette, L.etiquette.y, L.etiquette.espacement);
 
   ctx.fillStyle = COULEURS.texte;
   const final = index === total - 1 && total > 1;
@@ -179,6 +187,7 @@ export function dessinerSlide(ctx, slide, index, total) {
   const tInter = final ? L.titreFinal.interligne : L.titre.interligne;
   font(ctx, SERIF, tSize, { bold: true });
   const lignesTitre = couperTitre(ctx, typoFR(slide.titre), L.titre.largeur);
+  if (lignesTitre.length > 2) debordements.push(`le titre fait ${lignesTitre.length} lignes au lieu de 2`);
   // 1 ou 2 lignes : centré sur le milieu ; au-delà, le reste de la slide descend.
   let y = L.titre.milieu + (final ? L.titreFinal.decalage : 0) - (Math.min(lignesTitre.length, 2) - 1) * tInter / 2;
   for (const l of lignesTitre) { centre(ctx, l, y); y += tInter; }
@@ -208,22 +217,52 @@ export function dessinerSlide(ctx, slide, index, total) {
   font(ctx, SERIF, L.en.size, { italic: true });
   y = yTrait2 + L.en.apres;
   for (const l of couper(ctx, typoEN(slide.en), L.en.largeur)) { centre(ctx, l, y); y += L.en.interligne; }
+  const finEN = y - L.en.interligne + 9; // bas des lettres de la dernière ligne anglaise
+
+  // phrase de partage (dernière slide) : pastille brune, comme le bouton du Reel
+  let limite = L.ref.y - L.zone.marge;
+  if (final && options.partage) {
+    font(ctx, SANS, L.partage.size);
+    const lignes = couper(ctx, typoFR(options.partage), L.partage.largeur - 2 * L.partage.padding).slice(0, 3);
+    const h = lignes.length * L.partage.interligne + 2 * L.partage.padding - 8;
+    const larg = Math.max(...lignes.map((l) => largeur(ctx, l))) + 2 * L.partage.padding;
+    const haut = limite - h;
+    if (haut < finEN + 30) debordements.push("la phrase de partage n'a pas la place (raccourcis le texte de la slide ou la phrase)");
+    ctx.fillStyle = COULEURS.texte;
+    rrect(ctx, W / 2 - larg / 2, haut, larg, h, Math.min(h / 2, 30));
+    ctx.fill();
+    ctx.fillStyle = COULEURS.fond;
+    lignes.forEach((l, i) => centre(ctx, l, haut + L.partage.padding + 18 + i * L.partage.interligne));
+    limite = haut - 30;
+  }
+  if (finEN > limite) {
+    const n = Math.ceil((finEN - limite) / L.en.interligne);
+    debordements.push(`le texte est trop long, il y a environ ${n} ligne${n > 1 ? "s" : ""} de trop (raccourcis le français ou l'anglais)`);
+  }
 
   ctx.fillStyle = COULEURS.secondaire;
   if (slide.ref) {
     font(ctx, SANS, L.ref.size);
-    centre(ctx, typoRef(slide.ref), Math.max(L.ref.y, y + 40));
+    const ref = typoRef(slide.ref);
+    if (largeur(ctx, ref) > L.zone.largeur) debordements.push("la référence est trop longue");
+    centre(ctx, ref, L.ref.y);
   }
   font(ctx, SERIF, L.numero.size);
   const n = (k) => String(k).padStart(2, "0");
   centre(ctx, `${n(index + 1)} / ${n(total)}`, L.numero.y);
+  if (options.arobase) {
+    const a = "@" + options.arobase.replace(/^@+/, "");
+    font(ctx, SANS, L.arobase.size);
+    ctx.fillText(a, L.arobase.x, L.numero.y);
+  }
   ctx.restore();
+  return { debordements };
 }
 
-export function slideCanvas(slide, index, total) {
+export function slideCanvas(slide, index, total, options = {}) {
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
-  dessinerSlide(cv.getContext("2d"), slide, index, total);
+  cv.debordements = dessinerSlide(cv.getContext("2d"), slide, index, total, options).debordements;
   return cv;
 }

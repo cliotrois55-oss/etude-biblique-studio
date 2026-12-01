@@ -104,8 +104,42 @@ def couper_titre(ctx, texte, size, maxw):
 
 
 # ---------- composition d'une scène ----------
-def _perso(ctx, x, y, spec, s, t, humeur="neutre"):
-    personnages.dessiner(ctx, spec, x, y, s, t, humeur=humeur)
+def _perso(ctx, x, y, spec, s, t, humeur="neutre", bouche=None):
+    personnages.dessiner(ctx, spec, x, y, s, t, humeur=humeur, bouche=bouche)
+
+
+# Bouton de fin du Reel : la phrase PARTAGE du bloc, sinon une phrase par défaut choisie d'après le livre
+# (même règle que public/js/reel/scenes.js).
+APPELS = ["Enregistre pour méditer  ♡", "Envoie-le à quelqu'un qui en a besoin  ↗",
+          "Partage-le à une personne qui compte pour toi  ↗"]
+
+
+def appel_partage(etude):
+    if (etude.get("partage") or "").strip():
+        return typo_fr(etude["partage"].strip())
+    return APPELS[sum(ord(c) for c in etude.get("livre") or "") % len(APPELS)]
+
+
+def enveloppe(echantillons, taux):
+    """Ouverture de bouche image par image (30 i/s) à partir du son d'une voix (mono)."""
+    pas = taux / 30
+    n = math.ceil(len(echantillons) / pas)
+    rms = []
+    for k in range(n):
+        a, b = int(k * pas), min(len(echantillons), int((k + 1) * pas))
+        bloc = echantillons[a:b]
+        rms.append(math.sqrt(sum(v * v for v in bloc) / max(1, b - a)))
+    m = max(rms) if rms else 1
+    m = m or 1
+    return [0 if min(1, v / (0.6 * m)) < 0.12 else min(1, v / (0.6 * m)) for v in rms]
+
+
+def enveloppe_mp3(chemin):
+    import array
+    brut = subprocess.run(["ffmpeg", "-v", "error", "-i", chemin, "-ac", "1", "-ar", "48000", "-f", "f32le", "-"],
+                          capture_output=True, check=True).stdout
+    a = array.array("f"); a.frombytes(brut)
+    return enveloppe(a, 48000)
 
 
 def _tete_haut(spec, y, s):
@@ -114,7 +148,8 @@ def _tete_haut(spec, y, s):
 
 
 class Scene:
-    def __init__(self, slide, n_slide, specs, final, duree, mesure):
+    def __init__(self, slide, n_slide, specs, final, duree, mesure, info_voix=None, appel=APPELS[0]):
+        self.appel = appel
         self.slide, self.final, self.duree = slide, final, duree
         self.label = typo_fr(slide["etiquette"] or "").upper()
         self.ref = typo_ref(slide["ref"] or "")
@@ -168,6 +203,26 @@ class Scene:
         fin_bulles = self.bulles[-1][2] + 0.7 if self.bulles else 0
         self.t_sous_titres = max(2.4 if self.titre else 1.8, fin_bulles)
 
+        # qui parle et quand (temps réel) : celui qui dit la citation, pendant la citation (moment estimé
+        # d'après sa place dans le texte) ; sinon le personnage principal raconte.
+        self.parole = None
+        iv = info_voix
+        if iv and persos and iv.get("env"):
+            if self.bulles:
+                a, b, L = iv["texte"].find("«"), iv["texte"].rfind("»"), len(iv["texte"])
+                self.parole = {"qui": orateur, "debut": DEBUT_VOIX + iv["duree"] * a / L,
+                               "fin": DEBUT_VOIX + iv["duree"] * (b + 1) / L, "env": iv["env"]}
+            else:
+                qui = next((i for i, (p, sp) in enumerate(persos) if sp["mouvement"]["type"] != "flotte"), 0)
+                self.parole = {"qui": qui, "debut": DEBUT_VOIX, "fin": DEBUT_VOIX + iv["duree"], "env": iv["env"]}
+
+    def bouche(self, i, tr):
+        p = self.parole
+        if not p or p["qui"] != i or tr is None or tr < p["debut"] or tr > p["fin"]:
+            return None
+        k = int(math.floor((tr - DEBUT_VOIX) * 30))
+        return p["env"][k] if 0 <= k < len(p["env"]) else 0
+
     def humeur(self, i, t):
         p, _ = self.persos[i]
         for (_, k, debut) in self.bulles:
@@ -175,7 +230,7 @@ class Scene:
                 return p["humeur"] if t > debut else "neutre"
         return p["humeur"]
 
-    def dessiner(self, ctx, t):
+    def dessiner(self, ctx, t, tr=None):
         chrome(ctx, self.label, t, self.ref)
         if self.final:
             g = prog(t, 0.0, 1.2)
@@ -189,7 +244,7 @@ class Scene:
 
         ctx.save(); ctx.translate(0, -60)
         for i, ((p, sp), (x, y, s, debut)) in enumerate(zip(self.persos, self.places)):
-            pop(ctx, t, debut, x, y, _perso, sp, s, t, humeur=self.humeur(i, t))
+            pop(ctx, t, debut, x, y, _perso, sp, s, t, humeur=self.humeur(i, t), bouche=self.bouche(i, tr))
         if len(self.persos) == 2 and self.titre and not self.final:
             p = prog(t, 0.9, 0.6)
             if p > 0 and any(pp["humeur"] != "neutre" for pp, _ in self.persos):
@@ -226,9 +281,13 @@ class Scene:
         if self.final:
             p = prog(t, self.t_sous_titres + 1.8, 0.6)
             if p > 0:
-                ctx.save(); rrect(ctx, W / 2 - 300, 1580 + (1 - p) * 20, 600, 74, 37)
+                font(ctx, SANS, 30)
+                lignes = wrap(ctx, self.appel, 860)[:2]
+                larg = max([600] + [ctx.text_extents(l).x_advance + 90 for l in lignes])
+                h = 74 + (len(lignes) - 1) * 40
+                ctx.save(); rrect(ctx, W / 2 - larg / 2, 1580 + (1 - p) * 20, larg, h, 37)
                 ctx.set_source_rgba(*BROWN, p); ctx.fill(); ctx.restore()
-                ctext(ctx, "Enregistre pour méditer  ♡", W / 2, 1628 + (1 - p) * 20, SANS, 30, BG, alpha=p, maxw=900)
+                ctext(ctx, "\n".join(lignes), W / 2, 1628 + (1 - p) * 20, SANS, 30, BG, alpha=p, maxw=900, lh=40 / 30)
 
 
 # ---------- plan du Reel ----------
@@ -266,7 +325,8 @@ def preparer(bloc_path, voix, sortie_dir="reel/out"):
         if i == len(gardees) - 1:
             duree += BONUS_FINAL
         duree = round(duree * FPS) / FPS
-        scenes.append(Scene(s, len(gardees), specs, i == len(gardees) - 1, duree, mesure))
+        info = {"duree": duree_audio(v), "env": enveloppe_mp3(v), "texte": s.get("voix") or ""} if v else None
+        scenes.append(Scene(s, len(gardees), specs, i == len(gardees) - 1, duree, mesure, info, appel_partage(etude)))
         if v:
             pistes.append((v, debut + DEBUT_VOIX))
         debut += duree
@@ -291,7 +351,7 @@ def frame(scenes, i, t):
     rrect(ctx, 50, 50, W - 100, H - 100, 14)
     ctx.set_source_rgb(*LINE); ctx.set_line_width(3); ctx.stroke()
     ctx.push_group()
-    sc.dessiner(ctx, t * SLOW)
+    sc.dessiner(ctx, t * SLOW, t)
     ctx.pop_group_to_source()
     a = 1.0
     if i > 0: a = min(a, t / FONDU)

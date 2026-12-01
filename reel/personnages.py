@@ -147,14 +147,23 @@ def p_bouche_o(ctx, x, y):
     ctx.set_source_rgb(*BROWN); ellipse(ctx, x, y, 9, 12); ctx.fill()
 
 
+def p_bouche_parle(ctx, x, y, o):
+    """Bouche qui parle : o = ouverture de 0 à 1 (suit le volume de la voix)."""
+    ry = 3 + 12 * o
+    ctx.set_source_rgb(*BROWN); ellipse(ctx, x, y, 12, ry); ctx.fill()
+    if o > 0.3:
+        ctx.set_source_rgb(0.93, 0.55, 0.55); ellipse(ctx, x, y + ry * 0.45, 7, ry * 0.4); ctx.fill()
+
+
 def p_aureole(ctx, hy, t):
     ctx.set_source_rgb(*GOLD); ctx.set_line_width(10)
     ellipse(ctx, 0, hy - 125 + math.sin(t * 3) * 4, 60, 16); ctx.stroke()
 
 
 # ---------- assemblage ----------
-def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0):
-    """Dessine le personnage `spec` pieds au point (x, y), à l'échelle s, au temps t."""
+def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
+    """Dessine le personnage `spec` pieds au point (x, y), à l'échelle s, au temps t.
+    bouche : None (ne parle pas) ou ouverture 0..1 quand le personnage parle."""
     mv = spec["mouvement"]
     s = s * spec.get("echelle", 1.0)
     osc = math.sin(t * mv["vitesse"] + mv.get("phase", 0)) * mv["amplitude"]
@@ -212,7 +221,9 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0):
         lift = 10 if humeur in ("doute", "surprise") else 0
         p_sourcils(ctx, hy, spec["sourcils"]["couleur"], lift)
     so = spec.get("sourire")
-    if humeur == "surprise":
+    if bouche is not None and bouche > 0.08:
+        p_bouche_parle(ctx, 0, hy + (so["dy"] - 2 if so else 58 if spec.get("barbe") else 44), bouche)
+    elif humeur == "surprise":
         p_bouche_o(ctx, 0, hy + (so["dy"] if so else 46) - 2)
     elif so or humeur == "joie":
         so = so or {"dy": 46, "w": 13}

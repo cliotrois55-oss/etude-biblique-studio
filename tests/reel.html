@@ -20,15 +20,15 @@ import { chargerPolices } from "../public/js/slide.js";
 import { Cairo } from "../public/js/reel/cairo.js";
 import { W, H } from "../public/js/reel/dessin.js";
 import { obtenir } from "../public/js/reel/personnages.js";
-import { plan, slidesGardees, image } from "../public/js/reel/scenes.js";
+import { plan, slidesGardees, image, enveloppe } from "../public/js/reel/scenes.js";
 
 const IMAGES = [[1, 6], [2, 2], [2, 9], [3, 8], [4, 6], [5, 4], [5, 9]];
 const SEUIL = 6; // écart moyen toléré (Cairo et le navigateur lissent les bords différemment)
 
-async function duree(url) {
+async function voix(url) {
   const buf = await (await fetch(url)).arrayBuffer();
   const ac = new OfflineAudioContext(1, 1, 48000);
-  return (await ac.decodeAudioData(buf)).duration;
+  return ac.decodeAudioData(buf);
 }
 function charger(url) {
   return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url + "?" + Date.now(); });
@@ -38,10 +38,11 @@ await chargerPolices("../public/fonts/");
 const etude = parseBloc(await (await fetch("../exemples/luc1_bloc.txt")).text());
 const specs = {};
 for (const p of etude.personnages) specs[p.id] = (await obtenir(p)).spec;
-let k = 0; const durees = [];
-for (const s of slidesGardees(etude)) durees.push((s.voix || "").trim() ? await duree(`../exemples/luc1_voix_${++k}.mp3`) : null);
+let k = 0; const buffers = [];
+for (const s of slidesGardees(etude)) buffers.push((s.voix || "").trim() ? await voix(`../exemples/luc1_voix_${++k}.mp3`) : null);
 const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
-const { scenes, total } = plan(etude, specs, durees, mesure);
+const { scenes, total } = plan(etude, specs, buffers.map((b) => b && b.duration), mesure, undefined,
+  buffers.map((b) => b && enveloppe(b.getChannelData(0), b.sampleRate)));
 const res = [];
 const out = document.getElementById("out");
 for (const [i, t] of IMAGES) {

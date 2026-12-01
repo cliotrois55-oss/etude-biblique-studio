@@ -2,7 +2,7 @@
 import re
 import unicodedata
 
-HEAD_KEYS = ["LIVRE", "SERIE", "LEGENDE", "HASHTAGS"]
+HEAD_KEYS = ["LIVRE", "SERIE", "LEGENDE", "HASHTAGS", "PARTAGE"]
 SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS"]
 
 
@@ -64,7 +64,7 @@ def parse_bloc(text):
     except StopIteration:
         raise BlocError("Le bloc n'est pas complet : il manque ===FIN===.")
 
-    etude = {"livre": "", "serie": "", "legende": "", "hashtags": "", "slides": [], "personnages": []}
+    etude = {"livre": "", "serie": "", "legende": "", "hashtags": "", "partage": "", "slides": [], "personnages": []}
     section, cur, last = "head", None, None
     for raw in lines[start + 1:end]:
         line = raw.strip()
@@ -94,9 +94,12 @@ def parse_bloc(text):
 
     if not etude["slides"]:
         raise BlocError("Je ne trouve aucune slide (---SLIDE---).")
+    if len(etude["slides"]) > 10:
+        raise BlocError(f"Le bloc contient {len(etude['slides'])} slides : Instagram en accepte 10 au maximum.")
+    noms = {"titre": "le titre", "fr": "le texte français", "en": "la traduction anglaise"}
     for i, s in enumerate(etude["slides"]):
-        manque = [k for k in ("titre", "fr", "en") if not s[k]]
+        manque = [noms[k] for k in noms if not s[k]]
         if manque:
-            raise BlocError(f"La slide {i + 1} n'a pas de {', '.join(m.upper() for m in manque)}.")
+            raise BlocError(f"Slide {i + 1} : il manque {' et '.join(manque)}.")
         s["persos"] = parse_persos(s["persos"])
     return etude

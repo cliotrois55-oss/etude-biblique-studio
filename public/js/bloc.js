@@ -3,7 +3,7 @@
 
 export class BlocError extends Error {}
 
-const HEAD_KEYS = ["LIVRE", "SERIE", "LEGENDE", "HASHTAGS"];
+const HEAD_KEYS = ["LIVRE", "SERIE", "LEGENDE", "HASHTAGS", "PARTAGE"];
 const SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS"];
 
 // Nettoie ce que ChatGPT ajoute parfois : **gras**, puces, blocs de code, espaces insécables.
@@ -59,7 +59,7 @@ export function parseBloc(text) {
   if (end < 0)
     throw new BlocError("Le bloc n'est pas complet : il manque ===FIN=== à la fin. Copie la réponse de ChatGPT jusqu'au bout.");
 
-  const etude = { livre: "", serie: "", legende: "", hashtags: "", slides: [], personnages: [] };
+  const etude = { livre: "", serie: "", legende: "", hashtags: "", partage: "", slides: [], personnages: [] };
   let section = "head";
   let cur = null; // objet en cours
   let lastKey = null;
@@ -96,14 +96,32 @@ export function parseBloc(text) {
 
   if (!etude.slides.length)
     throw new BlocError("Je ne trouve aucune slide (---SLIDE---) dans le bloc. Demande à ChatGPT de refaire le bloc final.");
+  if (etude.slides.length > 10)
+    throw new BlocError(`Le bloc contient ${etude.slides.length} slides : Instagram en accepte 10 au maximum. Demande à ChatGPT d'en retirer.`);
+  const NOMS = { titre: "le titre", fr: "le texte français", en: "la traduction anglaise" };
   etude.slides.forEach((s, i) => {
-    const manque = [];
-    if (!s.titre) manque.push("TITRE");
-    if (!s.fr) manque.push("FR");
-    if (!s.en) manque.push("EN");
+    const manque = Object.keys(NOMS).filter((k) => !s[k]).map((k) => NOMS[k]);
     if (manque.length)
-      throw new BlocError(`La slide ${i + 1} n'a pas de ${manque.join(", ")}. Demande à ChatGPT de compléter le bloc.`);
+      throw new BlocError(`Slide ${i + 1} : il manque ${manque.join(" et ")}. Demande à ChatGPT de compléter le bloc.`);
     s.persos = parsePersos(s.persos);
   });
   return etude;
+}
+
+// Bloc → texte (pour garder les corrections faites dans l'appli). Inverse de parseBloc.
+export function versBloc(etude) {
+  const l = ["===ETUDE==="];
+  for (const k of ["livre", "serie", "legende", "hashtags", "partage"]) if (etude[k]) l.push(`${k.toUpperCase()}: ${etude[k]}`);
+  for (const s of etude.slides) {
+    l.push("---SLIDE---");
+    for (const k of ["etiquette", "titre", "fr", "en", "ref", "voix"]) l.push(`${k.toUpperCase()}: ${s[k] || ""}`);
+    l.push(`PERSOS: ${s.persos.map((p) => (p.humeur && p.humeur !== "neutre" ? `${p.id}(${p.humeur})` : p.id)).join(", ")}`);
+  }
+  if (etude.personnages.length) {
+    l.push("---PERSONNAGES---");
+    for (const p of etude.personnages)
+      l.push(`PERSO: ${[p.id, p.nom, p.type, p.age, p.cheveux, p.coiffe, p.vetement, p.accessoire].join(" | ").replace(/( \| )+$/, "")}`);
+  }
+  l.push("===FIN===");
+  return l.join("\n");
 }
