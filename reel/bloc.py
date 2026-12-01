@@ -16,6 +16,9 @@ def _sans_accents(s):
 
 def _clean(line):
     line = line.replace(" ", " ")
+    # copier depuis l'écran de ChatGPT ajoute parfois des « \ » en début et fin de ligne (échappements Markdown)
+    line = re.sub(r"^\s*\\(?=[=\-])", "", line)
+    line = re.sub(r"\\\s*$", "", line)
     line = re.sub(r"^\s*[-*•]\s+(?=[A-ZÉ]+\s*:)", "", line)
     line = line.replace("**", "")
     if re.match(r"^\s*`{3,}", line):
@@ -66,8 +69,14 @@ def parse_bloc(text):
 
     etude = {"livre": "", "serie": "", "legende": "", "hashtags": "", "partage": "", "slides": [], "personnages": []}
     section, cur, last = "head", None, None
+    paragraphe = False  # ligne vide vue : la légende garde ses paragraphes
     for raw in lines[start + 1:end]:
         line = raw.strip()
+        if not line:
+            paragraphe = True
+            continue
+        sep = "\n\n" if last == "legende" and paragraphe else " "
+        paragraphe = False
         if re.match(r"^-{3}\s*SLIDE\s*-{3}$", line, re.I):
             section = "slide"
             cur = {k.lower(): "" for k in SLIDE_KEYS}
@@ -86,7 +95,7 @@ def parse_bloc(text):
                 last = kv[0].lower()
                 target[last] = kv[1]
             elif last:
-                target[last] += " " + line
+                target[last] += sep + line
         else:
             m = re.match(r"^PERSO\s*:\s*(.*)$", line, re.I)
             if m:

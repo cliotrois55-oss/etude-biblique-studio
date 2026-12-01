@@ -9,12 +9,15 @@ Pour chaque étude, crée un carrousel Instagram de 6 slides avec cette progress
 Si le passage n'a pas deux personnages (parabole, psaume…), adapte les slides 2 à 4 mais garde la progression.
 
 Règles :
-- Titres de 8 mots maximum, textes de 2 à 3 phrases.
+- LIVRE : le livre ET le chapitre (ex. « Luc 2 »).
+- Titres de 8 mots maximum, textes de 2 à 3 phrases (pas plus : sinon le texte déborde de la slide).
+- EN : la traduction du texte FR uniquement, sans répéter le titre.
+- Slide 6 « À MÉDITER » : le TITRE est le verset fort lui-même (ex. « Mes yeux ont vu ton salut. »), pas une question ; la question au lecteur va à la fin du FR et de la VOIX.
 - Toujours le français, puis la traduction anglaise.
 - Citations bibliques : Louis Segond 1910 en français, King James en anglais.
 - Référence précise pour chaque slide.
 - VOIX : 1 à 2 phrases calmes pour la voix off du Reel (laisser vide si la slide n'a pas de voix).
-- PERSOS : identifiants des personnages présents, avec l'expression entre parenthèses si utile (neutre, doute, joie, priere, surprise).
+- PERSOS : 3 personnages maximum par slide ; identifiants des personnages présents, avec l'expression entre parenthèses si utile (neutre, doute, joie, priere, surprise).
 - PARTAGE : une phrase courte (15 mots maximum) qui invite à envoyer l'étude à une personne précise, en lien avec le passage. Exemples : « Envoie cette étude à quelqu'un qui doute en ce moment. », « Partage-la à une amie qui court partout cette semaine. »
 - Décris chaque personnage une seule fois dans la partie PERSONNAGES : identifiant | nom | homme/femme/enfant/ange | jeune/âgé | cheveux ou barbe | coiffe | vêtement | accessoire éventuel.
 

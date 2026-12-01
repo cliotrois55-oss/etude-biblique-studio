@@ -10,6 +10,9 @@ const SLIDE_KEYS = ["ETIQUETTE", "TITRE", "FR", "EN", "REF", "VOIX", "PERSOS"];
 function clean(line) {
   return line
     .replace(/ /g, " ")
+    // copier depuis l'écran de ChatGPT ajoute parfois des « \ » en début et fin de ligne (échappements Markdown)
+    .replace(/^\s*\\(?=[=\-])/, "")
+    .replace(/\\\s*$/, "")
     .replace(/^\s*[-*•]\s+(?=[A-ZÉ]+\s*:)/, "")
     .replace(/\*\*/g, "")
     .replace(/^\s*`{3,}.*$/, "")
@@ -63,9 +66,13 @@ export function parseBloc(text) {
   let section = "head";
   let cur = null; // objet en cours
   let lastKey = null;
+  let paragraphe = false; // ligne vide vue : la légende garde ses paragraphes
 
   for (const raw of lines.slice(start + 1, end)) {
     const line = raw.trim();
+    if (!line) { paragraphe = true; continue; }
+    const sep = lastKey === "legende" && paragraphe ? "\n\n" : " ";
+    paragraphe = false;
     if (/^-{3}\s*SLIDE\s*-{3}$/i.test(line)) {
       section = "slide";
       cur = { etiquette: "", titre: "", fr: "", en: "", ref: "", voix: "", persos: "" };
@@ -83,7 +90,7 @@ export function parseBloc(text) {
     if (section === "head") {
       const kv = keyOf(line, HEAD_KEYS);
       if (kv) { etude[kv[0].toLowerCase()] = kv[1]; lastKey = kv[0].toLowerCase(); }
-      else if (lastKey) etude[lastKey] += " " + line;
+      else if (lastKey) etude[lastKey] += sep + line;
     } else if (section === "slide") {
       const kv = keyOf(line, SLIDE_KEYS);
       if (kv) { cur[kv[0].toLowerCase()] = kv[1]; lastKey = kv[0].toLowerCase(); }
