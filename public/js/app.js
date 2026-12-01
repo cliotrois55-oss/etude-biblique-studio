@@ -36,7 +36,9 @@ const enBlob = (cv) => new Promise((ok) => cv.toBlob(ok, "image/png"));
 const ARO = "etude-biblique:arobase";
 const arobase = () => { try { return localStorage.getItem(ARO) || ""; } catch { return ""; } };
 
+let generationCreer = 0;
 async function creer(texte) {
+  const moi = ++generationCreer; // seul le dernier texte collé compte
   afficherErreur("");
   message("");
   let etude;
@@ -52,6 +54,7 @@ async function creer(texte) {
     afficherErreur("Les polices n'ont pas pu se charger. Vérifie ta connexion internet puis réessaie.");
     return;
   }
+  if (moi !== generationCreer) return;
   etat = { etude, fichiers: [] };
   await rendreCarrousel();
   try { localStorage.setItem(MEMOIRE, texte); } catch {}
@@ -65,10 +68,11 @@ async function creer(texte) {
 }
 
 // Dessine toutes les slides, signale en rouge celles qui débordent.
+let generationCarrousel = 0;
 async function rendreCarrousel() {
   const { etude } = etat;
-  const apercu = $("apercu");
-  apercu.innerHTML = "";
+  const moi = ++generationCarrousel;
+  const apercu = document.createDocumentFragment();
   const base = slug(etude.livre);
   const n = etude.slides.length;
   const fichiers = [];
@@ -88,6 +92,8 @@ async function rendreCarrousel() {
     b.addEventListener("click", () => ouvrirEditeur(i));
     apercu.append(b);
   }
+  if (moi !== generationCarrousel) return; // un rendu plus récent a été demandé entre-temps
+  $("apercu").replaceChildren(apercu);
   etat.fichiers = fichiers;
   $("titre-resultat").textContent = `Ton carrousel ${etude.livre ? "· " + etude.livre : ""} (${n} slides)`;
   const a = $("alertes");
@@ -368,8 +374,10 @@ $("btn-reel-enregistrer").addEventListener("click", async () => {
 
 // ---------- autres publications : Story couverture, Story sondage, fond d'écran ----------
 let formats = [];
+let generationFormats = 0;
 async function rendreFormats() {
   const { etude } = etat;
+  const moi = ++generationFormats;
   const descriptions = Object.fromEntries(etude.personnages.map((p) => [p.id, p]));
   const specs = {};
   for (const id of new Set(etude.slides.flatMap((s) => s.persos.map((p) => p.id))))
@@ -381,12 +389,11 @@ async function rendreFormats() {
     [storySondage(etude, specs, o), `${base}_story_sondage.png`, "Story sondage"],
     [fondEcran(etude, specs, o), `${base}_fond_ecran.png`, "Fond d'écran du verset"],
   ];
-  const zone = $("formats");
-  zone.innerHTML = "";
-  formats = [];
+  const zone = document.createDocumentFragment();
+  const nouveaux = [];
   for (const [cv, nom, titre] of liste) {
     const f = { nom, blob: await enBlob(cv) };
-    formats.push(f);
+    nouveaux.push(f);
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-label", `Enregistrer : ${titre}`);
@@ -394,6 +401,9 @@ async function rendreFormats() {
     b.addEventListener("click", () => enregistrer([f]));
     zone.append(b);
   }
+  if (moi !== generationFormats) return;
+  $("formats").replaceChildren(zone);
+  formats = nouveaux;
 }
 $("btn-formats").addEventListener("click", () => formats.length && enregistrer(formats));
 
