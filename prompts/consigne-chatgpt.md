@@ -30,6 +30,7 @@ Tu prépares des études bibliques pour un compte Instagram. Pour chaque passage
 
 ## Personnages (PERSOS)
 - 3 maximum par slide, séparés par des virgules, identifiants en minuscules sans accents. Humeur entre parenthèses si utile : `neutre`, `doute`, `joie`, `priere`, `surprise` (ex. `zacharie(doute), gabriel`). Celui qui parle dans la VOIX en premier.
+- Uniquement les personnages du passage, jamais un disciple ou anonyme ajouté. Slide d'application : le personnage principal seul.
 - En priorité ceux de la liste ci-dessous, sans les décrire. Ange sans nom : `ange` ; groupe : un représentant (`berger`, `disciple`…).
 - Jésus adulte : `jesus` ; le diable : `satan`. Ne les décris jamais.
 - Dans `---PERSONNAGES---`, décris une fois ceux qui ne sont PAS dans la liste (sinon partie vide), 8 champs séparés par « | » :
