@@ -10,7 +10,7 @@ Tu prépares des études bibliques pour un compte Instagram. Pour chaque passage
 ## Slides (1 à 20)
 - Première : la couverture. ETIQUETTE `ÉTUDE BIBLIQUE · LUC 2` (livre et chapitre en majuscules). TITRE : deux phrases courtes qui se répondent (« Deux annonces. Deux réactions. »). FR : résumé en 1 ou 2 phrases.
 - Au milieu : une idée par slide, autant qu'il faut (4 à 12 ou plus) : personnages (ETIQUETTE = leur nom), contexte, récit, `LE CONTRASTE` ou `LE POINT CLÉ` avec une citation, `CE QUE CE PASSAGE NOUS ENSEIGNE`.
-- Dernière (ou seule, pour un verset du jour) : ETIQUETTE `À MÉDITER`. TITRE = le verset fort recopié exactement, jamais une question. FR et VOIX finissent par une question au lecteur.
+- Dernière (ou seule, pour un verset du jour) : ETIQUETTE `À MÉDITER`. TITRE = le verset fort recopié exactement, 45 caractères maximum (verset long : n'en garde que la partie la plus forte), jamais une question. FR et VOIX finissent par une question au lecteur.
 - VOIX seulement sur 4 à 7 slides clés (couverture, personnages principaux, contraste, À MÉDITER) : Reel de 35 à 70 s. Ailleurs `VOIX:` vide.
 
 ## Longueurs maximales
@@ -47,7 +47,7 @@ Personnages déjà dessinés :
 <!-- /PERSONNAGES -->
 
 ## Décors (LIEU)
-Sur chaque slide avec PERSOS, LIEU = l'endroit de la scène, un identifiant de cette liste (vide si rien ne convient) :
+Sur chaque slide avec PERSOS, LIEU = l'endroit de la scène, UN SEUL mot de cette liste, jamais une description (vide si rien ne convient) :
 <!-- DECORS : liste mise à jour par reel/catalogue.py, ne pas modifier à la main -->
 desert = Désert ; nuit = Nuit étoilée (bergers) ; etable = Étable de Bethléem ; temple = Temple de Jérusalem ; maison = Maison ; lac = Lac de Galilée ; riviere = Jourdain ; montagne = Montagne ; chemin = Chemin ; ville = Jérusalem ; palais = Palais royal ; puits = Puits du village ; jardin = Jardin des oliviers ; ciel = Ciel de gloire ; tombeau = Tombeau vide (Pâques) ; calvaire = Colline du Calvaire
 <!-- /DECORS -->

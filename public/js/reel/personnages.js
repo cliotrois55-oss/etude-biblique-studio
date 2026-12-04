@@ -290,6 +290,9 @@ export const COULEURS = {
   noir: [0.30, 0.25, 0.23], noire: [0.30, 0.25, 0.23],
   jaune: [0.93, 0.80, 0.45], dore: GOLD, doree: GOLD, or: GOLD,
   rose: [0.93, 0.70, 0.70], orange: [0.90, 0.62, 0.38], ocre: [0.80, 0.62, 0.40],
+  // mots vagues que ChatGPT emploie parfois
+  sombre: [0.30, 0.25, 0.23], fonce: [0.30, 0.25, 0.23], foncee: [0.30, 0.25, 0.23],
+  clair: [0.97, 0.92, 0.85], claire: [0.97, 0.92, 0.85],
 };
 const CHEVEUX = {
   blanc: [0.97, 0.96, 0.93], blancs: [0.97, 0.96, 0.93], blanche: [0.99, 0.98, 0.96],
@@ -395,7 +398,7 @@ export function depuisDescription(p) {
 }
 
 // Version du générateur : un personnage gardé dans le téléphone avec une version plus ancienne est refait.
-export const GENERATEUR = 5;
+export const GENERATEUR = 6;
 
 // ---------- chargement ----------
 // 1) personnages/<id>.json publiés avec l'appli ; 2) personnages déjà créés sur ce téléphone ;

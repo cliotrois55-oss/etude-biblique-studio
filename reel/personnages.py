@@ -16,7 +16,7 @@ import cairo
 from dessin import (BROWN, GOLD, SKIN, VEIL, WHITE, arms, cheeks, ellipse, eyes,
                     fill_stroke, robe, shadow, smile)
 
-GENERATEUR = 5  # même version que public/js/reel/personnages.js
+GENERATEUR = 6  # même version que public/js/reel/personnages.js
 DOSSIER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personnages")
 
 # Humeurs du bloc : neutre, doute, joie, priere, surprise
@@ -337,6 +337,9 @@ COULEURS = {
     "noir": (0.30, 0.25, 0.23), "noire": (0.30, 0.25, 0.23),
     "jaune": (0.93, 0.80, 0.45), "dore": GOLD, "doree": GOLD, "or": GOLD,
     "rose": (0.93, 0.70, 0.70), "orange": (0.90, 0.62, 0.38), "ocre": (0.80, 0.62, 0.40),
+    # mots vagues que ChatGPT emploie parfois
+    "sombre": (0.30, 0.25, 0.23), "fonce": (0.30, 0.25, 0.23), "foncee": (0.30, 0.25, 0.23),
+    "clair": (0.97, 0.92, 0.85), "claire": (0.97, 0.92, 0.85),
 }
 CHEVEUX = {
     "blanc": (0.97, 0.96, 0.93), "blancs": (0.97, 0.96, 0.93), "blanche": (0.99, 0.98, 0.96),
