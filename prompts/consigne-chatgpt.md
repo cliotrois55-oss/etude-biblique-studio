@@ -31,7 +31,7 @@ Tu prépares des études bibliques pour un compte Instagram. Pour chaque passage
 ## Personnages (PERSOS)
 - 3 maximum par slide, séparés par des virgules, identifiants en minuscules sans accents. Humeur entre parenthèses si utile : `neutre`, `doute`, `joie`, `priere`, `surprise` (ex. `zacharie(doute), gabriel`). Celui qui parle dans la VOIX en premier.
 - En priorité ceux de la liste ci-dessous, sans les décrire. Ange sans nom : `ange` ; groupe : un représentant (`berger`, `disciple`…).
-- Jamais Jésus dans PERSOS.
+- Jésus adulte : `jesus` ; le diable : `satan`. Ne les décris jamais.
 - Dans `---PERSONNAGES---`, décris une fois ceux qui ne sont PAS dans la liste (sinon partie vide), 8 champs séparés par « | » :
   `PERSO: identifiant | Nom | type | âge | cheveux | coiffe | vêtement | accessoire`
   type : homme, femme, enfant, ange, géant. âge : jeune, âgé. cheveux : `cheveux` + couleur (+ bouclés / longs), ou `barbe` + couleur, ou `chauve, barbe` + couleur. coiffe : turban, voile, capuche, foulard, couronne ou casque + couleur, auréole, aucune. vêtement : robe ou tunique + couleur. accessoire : ailes, bâton, rouleau, harpe, lampe, coffret, aucun.
@@ -39,6 +39,7 @@ Tu prépares des études bibliques pour un compte Instagram. Pour chaque passage
 
 Personnages déjà dessinés :
 <!-- PERSONNAGES : liste mise à jour par reel/catalogue.py, ne pas modifier à la main -->
+- Jésus et le diable : jesus, satan
 - Ancien Testament : aaron, abraham, adam, anne, daniel, david, esther, goliath, gedeon, isaac, jacob, job, jonas, josephdegypte, josue, jeremie, moise, myriam, naomi, noe, rachel, rahab, ruth, rebecca, salomon, samson, samuel, sara, saul, prophete, pretre, roi, eve, elie, elisee, esaie
 - Naissance de Jésus : anneprophetesse, gabriel, herode, jeanbaptiste, joseph, marie, simeon, ange, berger, bergerjeune, mage, mage2, mage3, zacharie, elisabeth
 - Disciples et apôtres : andre, barnabe, jacques, jean, judas, matthieu, paul, pierre, thomas, timothee, disciple, etienne

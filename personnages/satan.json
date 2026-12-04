@@ -1,0 +1,73 @@
+{
+  "mouvement": {
+    "type": "flotte",
+    "vitesse": 2.6,
+    "amplitude": 12
+  },
+  "ombre": 70,
+  "ailes": {
+    "couleur": [
+      0.3,
+      0.25,
+      0.23
+    ],
+    "contour": [
+      0.16,
+      0.14,
+      0.17
+    ]
+  },
+  "robe": {
+    "haut": 100,
+    "bas": 160,
+    "h": 160,
+    "couleur": [
+      0.3,
+      0.25,
+      0.23
+    ]
+  },
+  "bras": {
+    "ecart": 64
+  },
+  "tete": {
+    "y": -240,
+    "rx": 85,
+    "ry": 82
+  },
+  "yeux": {
+    "dy": 8,
+    "ecart": 30,
+    "fermes": true
+  },
+  "sourire": {
+    "dy": 46,
+    "w": 14
+  },
+  "joues": {
+    "dy": 30,
+    "ecart": 50
+  },
+  "id": "satan",
+  "nom": "Satan",
+  "description": {
+    "id": "satan",
+    "nom": "Satan",
+    "type": "ange",
+    "age": "jeune",
+    "cheveux": "aucun",
+    "coiffe": "capuche noire",
+    "vetement": "robe noire",
+    "accessoire": "ailes sombres, visage dans l'ombre"
+  },
+  "coiffe": {
+    "type": "capuche",
+    "couleur": [
+      0.3,
+      0.25,
+      0.23
+    ]
+  },
+  "generateur": 6,
+  "visage": "ombre"
+}

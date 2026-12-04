@@ -54,6 +54,21 @@ function p_ceinture(ctx, c) {
   }
 }
 
+// Écharpe en travers de la robe, de l'épaule gauche à la hanche droite (Jésus).
+function p_echarpe(ctx, couleur) {
+  ctx.move_to(-55, -150); ctx.line_to(-25, -165);
+  ctx.curve_to(10, -130, 50, -85, 84, -58); ctx.line_to(84, -30);
+  ctx.curve_to(45, -60, 0, -105, -55, -150); ctx.close_path();
+  fill_stroke(ctx, couleur);
+}
+
+// Visage dans l'ombre (Satan) : pas de traits, seulement deux reflets pâles sous la capuche.
+const OMBRE_VISAGE = [0.22, 0.19, 0.23];
+function p_yeux_ombre(ctx, y, ecart) {
+  ctx.set_source_rgba(0.93, 0.80, 0.45, 0.9);
+  for (const dx of [-ecart, ecart]) { ellipse(ctx, dx, y, 10, 4); ctx.fill(); }
+}
+
 function p_mains_jointes(ctx) {
   ctx.save(); ctx.translate(0, -112); ellipse(ctx, 0, 0, 26, 34);
   fill_stroke(ctx, SKIN); ctx.restore();
@@ -146,10 +161,11 @@ function p_cheveux_courts(ctx, hy, rx, ry, couleur) {
   fill_stroke(ctx, couleur);
 }
 
-function p_barbe(ctx, hy, couleur, contour) {
+function p_barbe(ctx, hy, couleur, contour, courte = false) {
+  const b = courte ? 0.68 : 1; // barbe courte : s'arrête au menton
   ctx.move_to(-78, hy + 5);
-  ctx.curve_to(-85, hy + 120, -30, hy + 160, 0, hy + 165);
-  ctx.curve_to(30, hy + 160, 85, hy + 120, 78, hy + 5);
+  ctx.curve_to(-85, hy + 120 * b, -30, hy + 160 * b, 0, hy + 165 * b);
+  ctx.curve_to(30, hy + 160 * b, 85, hy + 120 * b, 78, hy + 5);
   ctx.curve_to(50, hy + 50, -50, hy + 50, -78, hy + 5);
   fill_stroke(ctx, couleur, contour, 3);
 }
@@ -234,16 +250,18 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
   const r = spec.robe;
   robe(ctx, 0, 0, r.haut, r.bas, r.h, r.couleur);
   if (spec.ceinture) p_ceinture(ctx, spec.ceinture);
+  if (spec.echarpe) p_echarpe(ctx, spec.echarpe.couleur);
   if ((spec.mains_jointes_si || []).includes(humeur)) p_mains_jointes(ctx);
   else arms(ctx, 0, 0, r.h, spec.bras.ecart, r.couleur);
   if (spec.baton) p_baton(ctx, r.h);
 
   if (cv && cv.style === "boucles") p_boucles_arriere(ctx, hy, cv.couleur);
-  ellipse(ctx, 0, hy, tete.rx, tete.ry); fill_stroke(ctx, SKIN);
+  const ombre = spec.visage === "ombre";
+  ellipse(ctx, 0, hy, tete.rx, tete.ry); fill_stroke(ctx, ombre ? OMBRE_VISAGE : SKIN);
   if (cv && cv.style === "boucles") p_boucles_avant(ctx, hy, cv.couleur);
   if (spec.barbe) {
     const b = spec.barbe;
-    p_barbe(ctx, hy, b.couleur, b.contour);
+    p_barbe(ctx, hy, b.couleur, b.contour, !!b.courte);
     p_moustache(ctx, hy, b.moustache);
   }
   if (cv && cv.style === "frange") p_frange(ctx, hy, cv.couleur);
@@ -255,20 +273,22 @@ export function dessiner(ctx, spec, x, y, s, t, humeur = "neutre", glow = 1.0, b
     else if (coiffe.type === "couronne") p_couronne(ctx, hy, coiffe.couleur);
   }
   const y_ = spec.yeux;
-  eyes(ctx, 0, hy + y_.dy, y_.ecart, t, y_.graine || 0, yeux_fermes);
-  if (spec.sourcils) {
+  if (ombre) p_yeux_ombre(ctx, hy + y_.dy, y_.ecart);
+  else eyes(ctx, 0, hy + y_.dy, y_.ecart, t, y_.graine || 0, yeux_fermes);
+  if (spec.sourcils && !ombre) {
     const lift = humeur === "doute" || humeur === "surprise" ? 10 : 0;
     p_sourcils(ctx, hy, spec.sourcils.couleur, lift);
   }
   let so = spec.sourire;
-  if (bouche !== null && bouche > 0.08) p_bouche_parle(ctx, 0, hy + (so ? so.dy - 2 : spec.barbe ? 58 : 44), bouche);
+  if (ombre) { /* ni bouche ni joues */ }
+  else if (bouche !== null && bouche > 0.08) p_bouche_parle(ctx, 0, hy + (so ? so.dy - 2 : spec.barbe ? 58 : 44), bouche);
   else if (humeur === "surprise") p_bouche_o(ctx, 0, hy + (so ? so.dy : 46) - 2);
   else if (so || humeur === "joie") {
     so = so || { dy: 46, w: 13 };
     smile(ctx, 0, hy + so.dy, so.w);
   }
   const j = spec.joues;
-  cheeks(ctx, 0, hy + j.dy, j.ecart);
+  if (!ombre) cheeks(ctx, 0, hy + j.dy, j.ecart);
   // objets tenus : dessinés en dernier pour ne pas être cachés par la barbe
   if (spec.objet === "rouleau") p_rouleau(ctx, r.h);
   else if (spec.objet === "harpe") p_harpe(ctx, r.h);
@@ -293,6 +313,7 @@ export const COULEURS = {
   // mots vagues que ChatGPT emploie parfois
   sombre: [0.30, 0.25, 0.23], fonce: [0.30, 0.25, 0.23], foncee: [0.30, 0.25, 0.23],
   clair: [0.97, 0.92, 0.85], claire: [0.97, 0.92, 0.85],
+  sombres: [0.30, 0.25, 0.23], noirs: [0.30, 0.25, 0.23], noires: [0.30, 0.25, 0.23],
 };
 const CHEVEUX = {
   blanc: [0.97, 0.96, 0.93], blancs: [0.97, 0.96, 0.93], blanche: [0.99, 0.98, 0.96],
@@ -357,6 +378,7 @@ export function depuisDescription(p) {
     const cb = couleur(cheveux, CHEVEUX, defautCheveux);
     const clair = cb[0] + cb[1] + cb[2] > 2.4;
     spec.barbe = { couleur: cb, contour: clair ? [0.78, 0.74, 0.69] : BROWN, moustache: cb.map((c) => Math.min(1, c * 0.98)) };
+    if (cheveux.includes("courte")) spec.barbe.courte = true;
     if (spec.sourcils) spec.sourcils.couleur = clair ? [0.75, 0.72, 0.68] : cb.map((c) => c * 0.8);
   }
   if (cheveux.includes("cheveux") || cheveux.includes("boucl") || (!cheveux.includes("barbe") && cheveux)) {
@@ -385,14 +407,28 @@ export function depuisDescription(p) {
   if (cheveux.includes("chauve")) delete spec.cheveux;
   spec.generateur = GENERATEUR;
 
-  spec.robe.couleur = couleur(vetement, COULEURS, spec.robe.couleur);
+  // « robe blanche, écharpe rouge » : la couleur avant le mot va à la robe, celle d'après à l'écharpe
+  const motEcharpe = ["echarpe", "etole", "manteau"].find((m) => vetement.includes(m));
+  if (motEcharpe) {
+    const [avant, apres] = [vetement.slice(0, vetement.indexOf(motEcharpe)), vetement.slice(vetement.indexOf(motEcharpe))];
+    spec.robe.couleur = couleur(avant, COULEURS, spec.robe.couleur);
+    spec.echarpe = { couleur: couleur(apres, COULEURS, COULEURS.rouge) };
+    delete spec.ceinture;
+  } else spec.robe.couleur = couleur(vetement, COULEURS, spec.robe.couleur);
   if (spec.ceinture && spec.ceinture.type === "bande" && spec.coiffe && spec.coiffe.type === "voile")
     spec.ceinture = { type: "bande", couleur: spec.coiffe.couleur, rect: [-60, -110, 120, 12] };
-  if (tout.includes("ailes")) spec.ailes = { couleur: WHITE, contour: [0.86, 0.78, 0.62] };
+  if (tout.includes("ailes")) {
+    const ca = couleur(tout.slice(tout.indexOf("ailes")), COULEURS, WHITE);
+    spec.ailes = { couleur: ca, contour: ca[0] + ca[1] + ca[2] < 1.5 ? [0.16, 0.14, 0.17] : [0.86, 0.78, 0.62] };
+  }
+  // visage dans l'ombre (Satan) : ni lueur, ni cheveux, ni ceinture dorée
+  if (/(^|[^a-z])ombre($|[^a-z])/.test(tout)) { // le mot « ombre » seul, pas « sombre »
+    spec.visage = "ombre"; delete spec.lueur; delete spec.cheveux; delete spec.ceinture; delete spec.mains_jointes_si;
+  }
   if (tout.includes("baton") || tout.includes("houlette")) spec.baton = true;
   for (const [mots, objet] of [[["rouleau", "parchemin"], "rouleau"], [["harpe", "lyre"], "harpe"],
     [["lampe"], "lampe"], [["coffret", "cadeau", "offrande"], "coffret"]]) {
-    if (mots.some((m) => tout.includes(m))) { spec.objet = objet; break; }
+    if (mots.some((m) => tout.replace(/echarpe/g, "").includes(m))) { spec.objet = objet; break; } // « écharpe » n'est pas une harpe
   }
   return spec;
 }

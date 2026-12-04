@@ -3,6 +3,10 @@
 # Zacharie, Marie et Gabriel sont dessinés à la main (zacharie.json, marie.json, gabriel.json) et ne sont pas régénérés.
 # Une ligne « ## Titre » ouvre une rubrique de la galerie.
 
+## Jésus et le diable
+PERSO: jesus | Jésus | homme | jeune | cheveux bruns longs, barbe brune courte | aucune | robe blanche, écharpe rouge | aucun
+PERSO: satan | Satan | ange | jeune | aucun | capuche noire | robe noire | ailes sombres, visage dans l'ombre
+
 ## Ancien Testament
 PERSO: adam | Adam | homme | jeune | cheveux bruns | aucune | tunique beige | aucun
 PERSO: eve | Ève | femme | jeune | cheveux bruns longs | aucune | robe verte | aucun

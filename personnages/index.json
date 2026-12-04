@@ -1,5 +1,15 @@
 [
  {
+  "id": "jesus",
+  "nom": "Jésus",
+  "rubrique": "Jésus et le diable"
+ },
+ {
+  "id": "satan",
+  "nom": "Satan",
+  "rubrique": "Jésus et le diable"
+ },
+ {
   "id": "aaron",
   "nom": "Aaron",
   "rubrique": "Ancien Testament"

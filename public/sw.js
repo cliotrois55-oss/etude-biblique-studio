@@ -1,5 +1,5 @@
 // Garde l'appli disponible sans connexion. Change VERSION à chaque mise en ligne.
-const VERSION = "v19";
+const VERSION = "v20";
 const FICHIERS = [
   "./",
   "index.html",

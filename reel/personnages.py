@@ -72,6 +72,24 @@ def p_ceinture(ctx, c):
         ctx.move_to(-c["demi"], c["y"]); ctx.line_to(c["demi"], c["y"]); ctx.stroke()
 
 
+def p_echarpe(ctx, couleur):
+    """Écharpe en travers de la robe, de l'épaule gauche à la hanche droite (Jésus)."""
+    ctx.move_to(-55, -150); ctx.line_to(-25, -165)
+    ctx.curve_to(10, -130, 50, -85, 84, -58); ctx.line_to(84, -30)
+    ctx.curve_to(45, -60, 0, -105, -55, -150); ctx.close_path()
+    fill_stroke(ctx, couleur)
+
+
+# Visage dans l'ombre (Satan) : pas de traits, seulement deux reflets pâles sous la capuche.
+OMBRE_VISAGE = (0.22, 0.19, 0.23)
+
+
+def p_yeux_ombre(ctx, y, ecart):
+    ctx.set_source_rgba(0.93, 0.80, 0.45, 0.9)
+    for dx in (-ecart, ecart):
+        ellipse(ctx, dx, y, 10, 4); ctx.fill()
+
+
 def p_mains_jointes(ctx):
     ctx.save(); ctx.translate(0, -112); ellipse(ctx, 0, 0, 26, 34)
     fill_stroke(ctx, SKIN); ctx.restore()
@@ -171,10 +189,11 @@ def p_cheveux_courts(ctx, hy, rx, ry, couleur):
     fill_stroke(ctx, couleur)
 
 
-def p_barbe(ctx, hy, couleur, contour):
+def p_barbe(ctx, hy, couleur, contour, courte=False):
+    b = 0.68 if courte else 1  # barbe courte : s'arrête au menton
     ctx.move_to(-78, hy + 5)
-    ctx.curve_to(-85, hy + 120, -30, hy + 160, 0, hy + 165)
-    ctx.curve_to(30, hy + 160, 85, hy + 120, 78, hy + 5)
+    ctx.curve_to(-85, hy + 120 * b, -30, hy + 160 * b, 0, hy + 165 * b)
+    ctx.curve_to(30, hy + 160 * b, 85, hy + 120 * b, 78, hy + 5)
     ctx.curve_to(50, hy + 50, -50, hy + 50, -78, hy + 5)
     fill_stroke(ctx, couleur, contour, 3)
 
@@ -266,6 +285,8 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
     robe(ctx, 0, 0, r["haut"], r["bas"], r["h"], r["couleur"])
     if spec.get("ceinture"):
         p_ceinture(ctx, spec["ceinture"])
+    if spec.get("echarpe"):
+        p_echarpe(ctx, spec["echarpe"]["couleur"])
     if humeur in spec.get("mains_jointes_si", []):
         p_mains_jointes(ctx)
     else:
@@ -275,12 +296,13 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
 
     if cv and cv["style"] == "boucles":
         p_boucles_arriere(ctx, hy, cv["couleur"])
-    ellipse(ctx, 0, hy, tete["rx"], tete["ry"]); fill_stroke(ctx, SKIN)
+    ombre = spec.get("visage") == "ombre"
+    ellipse(ctx, 0, hy, tete["rx"], tete["ry"]); fill_stroke(ctx, OMBRE_VISAGE if ombre else SKIN)
     if cv and cv["style"] == "boucles":
         p_boucles_avant(ctx, hy, cv["couleur"])
     if spec.get("barbe"):
         b = spec["barbe"]
-        p_barbe(ctx, hy, b["couleur"], b["contour"])
+        p_barbe(ctx, hy, b["couleur"], b["contour"], b.get("courte", False))
         p_moustache(ctx, hy, b["moustache"])
     if cv and cv["style"] == "frange":
         p_frange(ctx, hy, cv["couleur"])
@@ -296,12 +318,17 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
         elif coiffe["type"] == "couronne":
             p_couronne(ctx, hy, coiffe["couleur"])
     y_ = spec["yeux"]
-    eyes(ctx, 0, hy + y_["dy"], y_["ecart"], t, y_.get("graine", 0), closed=yeux_fermes)
-    if spec.get("sourcils"):
+    if ombre:
+        p_yeux_ombre(ctx, hy + y_["dy"], y_["ecart"])
+    else:
+        eyes(ctx, 0, hy + y_["dy"], y_["ecart"], t, y_.get("graine", 0), closed=yeux_fermes)
+    if spec.get("sourcils") and not ombre:
         lift = 10 if humeur in ("doute", "surprise") else 0
         p_sourcils(ctx, hy, spec["sourcils"]["couleur"], lift)
     so = spec.get("sourire")
-    if bouche is not None and bouche > 0.08:
+    if ombre:
+        pass  # ni bouche ni joues
+    elif bouche is not None and bouche > 0.08:
         p_bouche_parle(ctx, 0, hy + (so["dy"] - 2 if so else 58 if spec.get("barbe") else 44), bouche)
     elif humeur == "surprise":
         p_bouche_o(ctx, 0, hy + (so["dy"] if so else 46) - 2)
@@ -309,7 +336,8 @@ def dessiner(ctx, spec, x, y, s, t, humeur="neutre", glow=1.0, bouche=None):
         so = so or {"dy": 46, "w": 13}
         smile(ctx, 0, hy + so["dy"], so["w"])
     j = spec["joues"]
-    cheeks(ctx, 0, hy + j["dy"], j["ecart"])
+    if not ombre:
+        cheeks(ctx, 0, hy + j["dy"], j["ecart"])
     # objets tenus : dessinés en dernier pour ne pas être cachés par la barbe
     objet = spec.get("objet")
     if objet == "rouleau":
@@ -340,6 +368,7 @@ COULEURS = {
     # mots vagues que ChatGPT emploie parfois
     "sombre": (0.30, 0.25, 0.23), "fonce": (0.30, 0.25, 0.23), "foncee": (0.30, 0.25, 0.23),
     "clair": (0.97, 0.92, 0.85), "claire": (0.97, 0.92, 0.85),
+    "sombres": (0.30, 0.25, 0.23), "noirs": (0.30, 0.25, 0.23), "noires": (0.30, 0.25, 0.23),
 }
 CHEVEUX = {
     "blanc": (0.97, 0.96, 0.93), "blancs": (0.97, 0.96, 0.93), "blanche": (0.99, 0.98, 0.96),
@@ -420,6 +449,8 @@ def depuis_description(p):
         clair = sum(cb) > 2.4
         spec["barbe"] = {"couleur": cb, "contour": (0.78, 0.74, 0.69) if clair else BROWN,
                          "moustache": tuple(min(1, c * 0.98) for c in cb)}
+        if "courte" in cheveux:
+            spec["barbe"]["courte"] = True
         if spec.get("sourcils"):
             spec["sourcils"]["couleur"] = (0.75, 0.72, 0.68) if clair else tuple(c * 0.8 for c in cb)
     if "cheveux" in cheveux or "boucl" in cheveux or ("barbe" not in cheveux and cheveux):
@@ -457,17 +488,31 @@ def depuis_description(p):
         spec.pop("cheveux", None)
     spec["generateur"] = GENERATEUR
 
-    spec["robe"]["couleur"] = _couleur(vetement, COULEURS, spec["robe"]["couleur"])
+    # « robe blanche, écharpe rouge » : la couleur avant le mot va à la robe, celle d'après à l'écharpe
+    mot = next((m for m in ("echarpe", "etole", "manteau") if m in vetement), None)
+    if mot:
+        i = vetement.index(mot)
+        spec["robe"]["couleur"] = _couleur(vetement[:i], COULEURS, spec["robe"]["couleur"])
+        spec["echarpe"] = {"couleur": _couleur(vetement[i:], COULEURS, COULEURS["rouge"])}
+        spec.pop("ceinture", None)
+    else:
+        spec["robe"]["couleur"] = _couleur(vetement, COULEURS, spec["robe"]["couleur"])
     if spec.get("ceinture", {}).get("type") == "bande" and spec.get("coiffe", {}).get("type") == "voile":
         spec["ceinture"] = {"type": "bande", "couleur": spec["coiffe"]["couleur"], "rect": [-60, -110, 120, 12]}
 
     if "ailes" in tout:
-        spec["ailes"] = {"couleur": WHITE, "contour": (0.86, 0.78, 0.62)}
+        ca = _couleur(tout[tout.index("ailes"):], COULEURS, WHITE)
+        spec["ailes"] = {"couleur": ca, "contour": (0.16, 0.14, 0.17) if sum(ca) < 1.5 else (0.86, 0.78, 0.62)}
+    # visage dans l'ombre (Satan) : ni lueur, ni cheveux, ni ceinture dorée
+    if re.search(r"\bombre\b", tout):  # le mot « ombre » seul, pas « sombre »
+        spec["visage"] = "ombre"
+        for k in ("lueur", "cheveux", "ceinture", "mains_jointes_si"):
+            spec.pop(k, None)
     if "baton" in tout or "houlette" in tout:
         spec["baton"] = True
     for mots, objet in ((("rouleau", "parchemin"), "rouleau"), (("harpe", "lyre"), "harpe"),
                         (("lampe",), "lampe"), (("coffret", "cadeau", "offrande"), "coffret")):
-        if any(m in tout for m in mots):
+        if any(m in tout.replace("echarpe", "") for m in mots):  # « écharpe » n'est pas une harpe
             spec["objet"] = objet
             break
     return spec
