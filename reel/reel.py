@@ -177,6 +177,53 @@ def _tete_haut(spec, y, s):
     return y - (abs(t["y"]) + t["ry"]) * s * spec.get("echelle", 1.0)
 
 
+# ---------- qui parle, et avec quelle voix (mêmes règles que public/js/reel/scenes.js) ----------
+def orateur_de(persos):
+    """Celui qui dit les citations « … » : le premier qui a une humeur, sinon le premier qui ne flotte pas."""
+    o = next((i for i, (p, sp) in enumerate(persos) if p["humeur"] != "neutre"), None)
+    if o is None:
+        o = next((i for i, (p, sp) in enumerate(persos) if sp["mouvement"]["type"] != "flotte"), 0)
+    return o
+
+
+def voix_homme(spec):
+    """Le personnage parle-t-il avec une voix d'homme ? (champ « voix » du dessin, sinon son type)"""
+    if not spec:
+        return False
+    if spec.get("voix"):
+        return spec["voix"] == "homme"
+    t = unicodedata.normalize("NFD", (spec.get("description") or {}).get("type") or "")
+    t = "".join(c for c in t if not unicodedata.combining(c)).lower()
+    if t in ("femme", "fille"):
+        return False
+    if t in ("homme", "geant", "garcon", "ange"):
+        return True
+    return bool(spec.get("barbe"))
+
+
+def segments_voix(slide, specs):
+    """Morceaux de la VOIX : récit (narratrice) et paroles « … » d'un homme (voix d'homme).
+    None si la slide n'a pas de parole d'homme (une seule voix, comme avant)."""
+    voix = (slide.get("voix") or "").strip()
+    persos = [(p, specs[p["id"]]) for p in slide["persos"] if p["id"] in specs][:3]
+    if not persos or not re.search(r"«[^»]+»", voix):
+        return None
+    if not voix_homme(persos[orateur_de(persos)][1]):
+        return None
+    segs, i = [], 0
+    lettre = re.compile(r"[^\W_]")
+    for m in re.finditer(r"«\s*(.+?)\s*»", voix):
+        avant = voix[i:m.start()].strip()
+        if lettre.search(avant):
+            segs.append({"texte": avant, "homme": False})
+        segs.append({"texte": m.group(1), "homme": True})
+        i = m.end()
+    fin = voix[i:].strip()
+    if lettre.search(fin):
+        segs.append({"texte": fin, "homme": False})
+    return segs
+
+
 class Scene:
     def __init__(self, slide, n_slide, specs, final, duree, mesure, info_voix=None, appel=APPELS[0], decors=None):
         self.appel = appel
@@ -197,9 +244,7 @@ class Scene:
 
         # bulles : citations « … » de la voix, dites par le personnage qui réagit
         citations = re.findall(r"«\s*(.+?)\s*»", voix) if persos else []
-        orateur = next((i for i, (p, sp) in enumerate(persos) if p["humeur"] != "neutre"), None)
-        if orateur is None:
-            orateur = next((i for i, (p, sp) in enumerate(persos) if sp["mouvement"]["type"] != "flotte"), 0)
+        orateur = orateur_de(persos)
         self.bulles = [(f"« {typo_fr(c)} »", orateur, 1.3 + 1.9 * k) for k, c in enumerate(citations[:2])]
 
         # titre (pas de titre quand il y a des bulles : elles prennent la place)
@@ -237,22 +282,24 @@ class Scene:
         fin_bulles = self.bulles[-1][2] + 0.7 if self.bulles else 0
         self.t_sous_titres = max(2.4 if self.titre else 1.8, fin_bulles)
 
-        # qui parle et quand (temps réel) : celui qui dit la citation, pendant la citation (moment estimé
-        # d'après sa place dans le texte) ; sinon le personnage principal raconte.
+        # qui parle et quand (temps réel) : seulement celui qui dit les citations « … », et seulement
+        # pendant elles. Le récit de la narratrice ne fait bouger aucune bouche.
         self.parole = None
         iv = info_voix
-        if iv and persos and iv.get("env"):
-            if self.bulles:
-                a, b, L = iv["texte"].find("«"), iv["texte"].rfind("»"), len(iv["texte"])
-                self.parole = {"qui": orateur, "debut": DEBUT_VOIX + iv["duree"] * a / L,
-                               "fin": DEBUT_VOIX + iv["duree"] * (b + 1) / L, "env": iv["env"]}
+        if iv and persos and iv.get("env") and self.bulles:
+            if iv.get("citation"):
+                plages = iv["citation"]  # voix générée par morceaux : moments exacts
             else:
-                qui = next((i for i, (p, sp) in enumerate(persos) if sp["mouvement"]["type"] != "flotte"), 0)
-                self.parole = {"qui": qui, "debut": DEBUT_VOIX, "fin": DEBUT_VOIX + iv["duree"], "env": iv["env"]}
+                # une seule voix : moments estimés d'après la place de chaque citation dans le texte
+                L = len(iv["texte"])
+                plages = [(iv["duree"] * m.start() / L, iv["duree"] * m.end() / L)
+                          for m in re.finditer(r"«[^»]*»", iv["texte"])]
+            self.parole = {"qui": orateur, "plages": [(DEBUT_VOIX + a, DEBUT_VOIX + b) for a, b in plages],
+                           "env": iv["env"]}
 
     def bouche(self, i, tr):
         p = self.parole
-        if not p or p["qui"] != i or tr is None or tr < p["debut"] or tr > p["fin"]:
+        if not p or p["qui"] != i or tr is None or not any(a <= tr <= b for a, b in p["plages"]):
             return None
         k = int(math.floor((tr - DEBUT_VOIX) * 30))
         return p["env"][k] if 0 <= k < len(p["env"]) else 0
@@ -364,6 +411,10 @@ def preparer(bloc_path, voix, sortie_dir="reel/out"):
             duree += BONUS_FINAL
         duree = round(duree * FPS) / FPS
         info = {"duree": duree_audio(v), "env": enveloppe_mp3(v), "texte": s.get("voix") or ""} if v else None
+        if v and os.path.exists(os.path.splitext(voix[k - 1])[0] + ".json"):
+            # moment de la parole d'homme (mesuré avant accélération)
+            plages = json.load(open(os.path.splitext(voix[k - 1])[0] + ".json"))["citation"]
+            info["citation"] = [(a / VITESSE, b / VITESSE) for a, b in plages]
         scenes.append(Scene(s, len(gardees), specs, i == len(gardees) - 1, duree, mesure, info, appel_partage(etude),
                             decors_data))
         if v:
@@ -431,7 +482,7 @@ def assembler(scenes, pistes, sortie):
         mix = "".join(f"[a{k}]" for k in range(len(pistes)))
         filt = ";".join(parts) + f";{mix}amix=inputs={len(pistes)}:normalize=0,apad," \
                f"loudnorm=I={LUFS}:TP=-1.5:LRA=11,aresample=48000[a]"
-        cmd += ["-filter_complex", filt, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "192k"]
+        cmd += ["-filter_complex", filt, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "160k"]  # 192k : l’encodeur AAC de ffmpeg 9.1 se fige sur certains mixages
     else:
         cmd += ["-map", "0:v"]
     cmd += ["-c:v", "copy", "-t", f"{total:.3f}", "-movflags", "+faststart", sortie]
@@ -439,28 +490,81 @@ def assembler(scenes, pistes, sortie):
 
 
 # ---------- voix ElevenLabs ----------
+BRIAN = "nPczCjzI2devNBz1zQrb"  # voix d'homme fournie par ElevenLabs, même défaut que l'appli
+BLANC_MORCEAUX = 0.15            # silence entre récit et paroles d'homme (après accélération), comme audio.js
+
+
+def _tts(cle, voice_id, texte, chemin):
+    corps = json.dumps({"text": texte, "model_id": MODELE_VOIX, "voice_settings": REGLAGES_VOIX}).encode()
+    req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}", data=corps,
+                                 headers={"xi-api-key": cle, "Content-Type": "application/json",
+                                          "Accept": "audio/mpeg"})
+    with urllib.request.urlopen(req) as r, open(chemin, "wb") as f:
+        f.write(r.read())
+    return chemin
+
+
 def voix_elevenlabs(etude, dossier):
+    """Génère une voix par slide qui a une VOIX. Les paroles « … » d'un homme sont lues par la voix d'homme
+    (ELEVENLABS_VOICE_ID_HOMME, sinon une voix du compte dont le nom contient « homme », sinon Brian ;
+    « aucune » pour tout lire avec la narratrice) : la voix de la slide devient alors voix_k.wav, et
+    voix_k.json donne le moment de la citation."""
     cle = os.environ.get("ELEVENLABS_API_KEY")
     if not cle:
         raise SystemExit("Pas de voix fournies et la variable ELEVENLABS_API_KEY n'est pas définie.")
+    req = urllib.request.Request("https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": cle})
+    voices = json.load(urllib.request.urlopen(req))["voices"]
     voice_id = os.environ.get("ELEVENLABS_VOICE_ID")
     if not voice_id:
-        req = urllib.request.Request("https://api.elevenlabs.io/v1/voices", headers={"xi-api-key": cle})
-        voices = json.load(urllib.request.urlopen(req))["voices"]
         voice_id = next((v["voice_id"] for v in voices if v["name"].lower().startswith("lise")), None)
         if not voice_id:
             raise SystemExit("Voix « Lise » introuvable dans ton compte ElevenLabs : ajoute-la à tes voix "
                              "ou définis ELEVENLABS_VOICE_ID.")
+    homme = os.environ.get("ELEVENLABS_VOICE_ID_HOMME") or next(
+        (v["voice_id"] for v in voices if "homme" in v["name"].lower()),
+        BRIAN if any(v["voice_id"] == BRIAN for v in voices) else "aucune")
+    if homme == "aucune":
+        homme = None
+    specs = {}
+    descriptions = {p["id"]: p for p in etude["personnages"]}
+    for id_ in {p["id"] for s in etude["slides"] for p in s["persos"]}:
+        specs[id_], _ = personnages.obtenir(descriptions.get(id_, {"id": id_, "nom": id_.capitalize(), "type": "homme"}))
     os.makedirs(dossier, exist_ok=True)
+    for f in glob.glob(os.path.join(dossier, "voix_*")):
+        os.remove(f)
     chemins = []
     for k, s in enumerate([s for s in etude["slides"] if (s.get("voix") or "").strip()]):
-        chemin = os.path.join(dossier, f"voix_{k + 1}.mp3")
-        corps = json.dumps({"text": s["voix"], "model_id": MODELE_VOIX, "voice_settings": REGLAGES_VOIX}).encode()
-        req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}", data=corps,
-                                     headers={"xi-api-key": cle, "Content-Type": "application/json",
-                                              "Accept": "audio/mpeg"})
-        with urllib.request.urlopen(req) as r, open(chemin, "wb") as f:
-            f.write(r.read())
+        segs = segments_voix(s, specs) if homme else None
+        if not segs:
+            chemins.append(_tts(cle, voice_id, s["voix"], os.path.join(dossier, f"voix_{k + 1}.mp3")))
+            continue
+        morceaux = [_tts(cle, homme if sg["homme"] else voice_id, sg["texte"],
+                         os.path.join(dossier, f"voix_{k + 1}_{j + 1}.mp3")) for j, sg in enumerate(segs)]
+        # recollage avec un court silence (allongé de VITESSE : il retrouve BLANC_MORCEAUX après accélération)
+        blanc = BLANC_MORCEAUX * VITESSE
+        bornes, t = [], 0.0
+        for m in morceaux:
+            d = duree_audio(m)
+            bornes.append((t, t + d))
+            t += d + blanc
+        entrees, filtres, n = [], [], 0
+        for j, m in enumerate(morceaux):
+            entrees += ["-i", m]
+            filtres.append(f"[{j}:a]aresample=48000,aformat=channel_layouts=mono[m{j}]")
+        chaine = ""
+        for j in range(len(morceaux)):
+            chaine += f"[m{j}]"
+            if j < len(morceaux) - 1:
+                filtres.append(f"aevalsrc=0:c=mono:s=48000:d={blanc:.4f}[b{j}]")
+                chaine += f"[b{j}]"
+            n += 2 if j < len(morceaux) - 1 else 1
+        filtres.append(f"{chaine}concat=n={n}:v=0:a=1[a]")
+        chemin = os.path.join(dossier, f"voix_{k + 1}.wav")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", *entrees, "-filter_complex", ";".join(filtres),
+                        "-map", "[a]", "-c:a", "pcm_f32le", chemin], check=True)
+        h = [b for b, sg in zip(bornes, segs) if sg["homme"]]
+        with open(os.path.join(dossier, f"voix_{k + 1}.json"), "w") as f:
+            json.dump({"citation": h}, f)
         chemins.append(chemin)
     return chemins
 

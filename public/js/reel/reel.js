@@ -1,12 +1,12 @@
 // Bloc → Reel MP4, entièrement dans le téléphone (même procédure que reel/reel.py).
 import { Cairo } from "./cairo.js";
 import { obtenir } from "./personnages.js";
-import { plan, slidesGardees, enveloppe, SceneVerset, appelPartage, DEBUT_VOIX } from "./scenes.js";
-import { decoder, voixGardeeOuGeneree, mixer, normaliser } from "./audio.js";
+import { plan, slidesGardees, enveloppe, SceneVerset, appelPartage, DEBUT_VOIX, segmentsVoix } from "./scenes.js";
+import { decoder, voixGardeeOuGeneree, mixer, normaliser, recoller, VoixError } from "./audio.js";
 import { chargerDecors } from "./decors.js";
 import { fabriquerVideo } from "./video.js";
 
-// options : { cle, voiceId } pour ElevenLabs, ou { voix: [ArrayBuffer mp3…] } déjà fournies, ou rien (sans voix)
+// options : { cle, voiceId, voiceIdHomme } pour ElevenLabs (voiceIdHomme : voix des paroles d'hommes, facultative), ou { voix: [ArrayBuffer mp3…] } déjà fournies, ou rien (sans voix)
 // etape(texte, fraction) est appelée pour afficher l'avancement.
 export async function creerReel(etude, options = {}, etape = () => {}, avertir = () => {}) {
   // 1. personnages (fabriqués et gardés sur le téléphone s'ils sont nouveaux)
@@ -24,11 +24,36 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   // 2. voix
   const gardees = slidesGardees(etude);
   const textes = gardees.map((s) => (s.voix || "").trim());
-  const buffers = [];
+  const buffers = [], citations = [];
   const aGenerer = textes.filter(Boolean).length;
   let k = 0, reutilisees = 0;
-  for (const t of textes) {
+  for (const [i, t] of textes.entries()) {
     if (!t) { buffers.push(null); continue; }
+    // paroles d'un homme (« … » dites par Jésus, Zacharie…) : lues par la voix d'homme, le récit par la narratrice
+    const segs = !options.voix && options.cle && options.voiceIdHomme ? segmentsVoix(gardees[i], specs) : null;
+    if (segs) {
+      etape(`Voix ${k + 1} sur ${aGenerer}…`, k / aGenerer);
+      try {
+        const morceaux = [];
+        let gardes = 0;
+        for (const sg of segs) {
+          const v = await voixGardeeOuGeneree(sg.texte, options.cle, sg.homme ? options.voiceIdHomme : options.voiceId);
+          if (v.gardee) gardes++;
+          morceaux.push(await decoder(v.octets));
+        }
+        const { buffer, bornes } = recoller(morceaux);
+        const h = segs.map((sg, j) => (sg.homme ? bornes[j] : null)).filter(Boolean);
+        citations[i] = h;
+        if (gardes === segs.length) reutilisees++;
+        buffers.push(buffer);
+        k++;
+        continue;
+      } catch (e) {
+        // voix d'homme refusée (supprimée du compte, réservée aux forfaits payants…) : tout par la narratrice
+        if (!(e instanceof VoixError) || /crédits|connexion/.test(e.message)) throw e;
+        avertir(`Voix d'homme indisponible (${e.message}) : la scène « ${gardees[i].etiquette} » est lue par la voix des Reels.`);
+      }
+    }
     let octets;
     if (options.voix) octets = options.voix[k];
     else if (options.cle) {
@@ -45,7 +70,7 @@ export async function creerReel(etude, options = {}, etape = () => {}, avertir =
   const mesure = new Cairo(Object.assign(document.createElement("canvas"), { width: 10, height: 10 }));
   const envs = buffers.map((b) => b && enveloppe(b.getChannelData(0), b.sampleRate));
   const decors = await chargerDecors();
-  const { scenes, pistes, total } = plan(etude, specs, buffers.map((b) => (b ? b.duration : null)), mesure, avertir, envs, decors);
+  const { scenes, pistes, total } = plan(etude, specs, buffers.map((b) => (b ? b.duration : null)), mesure, avertir, envs, decors, citations);
 
   // 4. son mixé et normalisé
   let audio = null, lufs = null;

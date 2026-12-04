@@ -103,8 +103,7 @@ export class Scene {
 
     // bulles : citations « … » de la voix, dites par le personnage qui réagit
     const citations = persos.length ? [...voix.matchAll(/«\s*(.+?)\s*»/g)].map((m) => m[1]) : [];
-    let orateur = persos.findIndex(([p]) => p.humeur !== "neutre");
-    if (orateur < 0) orateur = Math.max(0, persos.findIndex(([, sp]) => sp.mouvement.type !== "flotte"));
+    const orateur = orateurDe(persos);
     this.bulles = citations.slice(0, 2).map((c, k) => [`« ${typoFr(c)} »`, orateur, 1.3 + 1.9 * k]);
 
     this.titre = []; this.tailleTitre = 82;
@@ -141,26 +140,26 @@ export class Scene {
     const finBulles = this.bulles.length ? this.bulles[this.bulles.length - 1][2] + 0.7 : 0;
     this.tSousTitres = Math.max(this.titre.length ? 2.4 : 1.8, finBulles);
 
-    // qui parle et quand (temps réel de la scène) : celui qui dit la citation, pendant la citation
-    // (moment estimé d'après sa place dans le texte) ; sinon le personnage principal raconte.
+    // qui parle et quand (temps réel de la scène) : seulement celui qui dit les citations « … », et
+    // seulement pendant elles. Le récit de la narratrice ne fait bouger aucune bouche.
     this.parole = null;
     const iv = infoVoix;
-    if (iv && persos.length && iv.env) {
-      if (this.bulles.length) {
-        const a = iv.texte.indexOf("«"), b = iv.texte.lastIndexOf("»"), L = iv.texte.length;
-        this.parole = { qui: orateur, debut: DEBUT_VOIX + iv.duree * a / L, fin: DEBUT_VOIX + iv.duree * (b + 1) / L, env: iv.env };
-      } else {
-        let qui = persos.findIndex(([, sp]) => sp.mouvement.type !== "flotte");
-        if (qui < 0) qui = 0;
-        this.parole = { qui, debut: DEBUT_VOIX, fin: DEBUT_VOIX + iv.duree, env: iv.env };
+    if (iv && persos.length && iv.env && this.bulles.length) {
+      let plages;
+      if (iv.citation) plages = iv.citation; // voix générée par morceaux : moments exacts
+      else {
+        // une seule voix : moments estimés d'après la place de chaque citation dans le texte
+        const L = iv.texte.length;
+        plages = [...iv.texte.matchAll(/«[^»]*»/g)].map((m) => [iv.duree * m.index / L, iv.duree * (m.index + m[0].length) / L]);
       }
+      this.parole = { qui: orateur, plages: plages.map(([a, b]) => [DEBUT_VOIX + a, DEBUT_VOIX + b]), env: iv.env };
     }
   }
 
   // ouverture de la bouche du personnage i au temps réel tr (null s'il ne parle pas)
   bouche(i, tr) {
     const p = this.parole;
-    if (!p || p.qui !== i || tr == null || tr < p.debut || tr > p.fin) return null;
+    if (!p || p.qui !== i || tr == null || !p.plages.some(([a, b]) => tr >= a && tr <= b)) return null;
     return p.env[Math.floor((tr - DEBUT_VOIX) * 30)] || 0;
   }
 
@@ -243,12 +242,52 @@ export class Scene {
 }
 
 // Scènes gardées : une par slide qui a une voix ou des personnages.
+// Celui qui dit les citations « … » d'une scène : le premier qui a une humeur, sinon le premier qui ne flotte pas.
+// persos : [[perso du bloc, spec]…] (3 au plus).
+export function orateurDe(persos) {
+  let o = persos.findIndex(([p]) => p.humeur !== "neutre");
+  if (o < 0) o = Math.max(0, persos.findIndex(([, sp]) => sp.mouvement.type !== "flotte"));
+  return o;
+}
+
+// Un personnage parle-t-il avec une voix d'homme ? (champ « voix » du dessin, sinon son type)
+export function voixHomme(spec) {
+  if (!spec) return false;
+  if (spec.voix) return spec.voix === "homme";
+  const t = (spec.description?.type || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (["femme", "fille"].includes(t)) return false;
+  if (["homme", "geant", "garcon", "ange"].includes(t)) return true;
+  return !!spec.barbe;
+}
+
+// Morceaux de la VOIX d'une slide : le récit (voix de la narratrice) et les paroles « … » d'un homme
+// (voix d'homme). null si la slide n'a pas de parole d'homme : une seule voix, comme avant.
+export function segmentsVoix(slide, specs) {
+  const voix = (slide.voix || "").trim();
+  const persos = slide.persos.filter((p) => specs[p.id]).map((p) => [p, specs[p.id]]).slice(0, 3);
+  if (!persos.length || !/«[^»]+»/.test(voix)) return null;
+  const [, sp] = persos[orateurDe(persos)];
+  if (!voixHomme(sp)) return null;
+  const segs = [];
+  let i = 0;
+  for (const m of voix.matchAll(/«\s*(.+?)\s*»/g)) {
+    const avant = voix.slice(i, m.index).trim();
+    if (/[\p{L}\p{N}]/u.test(avant)) segs.push({ texte: avant, homme: false });
+    segs.push({ texte: m[1], homme: true });
+    i = m.index + m[0].length;
+  }
+  const fin = voix.slice(i).trim();
+  if (/[\p{L}\p{N}]/u.test(fin)) segs.push({ texte: fin, homme: false });
+  return segs;
+}
+
 export function slidesGardees(etude) {
   return etude.slides.filter((s) => (s.voix || "").trim() || s.persos.length);
 }
 
 // durees[i] = durée de la voix de la scène i (en s), ou null si pas de voix ; envs[i] = enveloppe de bouche
-export function plan(etude, specs, dureesVoix, mesure, avertir, envs = [], decors = null) {
+// citations[i] = [[début, fin]…] (s) des paroles d'homme dans la voix i, quand elle a été générée par morceaux
+export function plan(etude, specs, dureesVoix, mesure, avertir, envs = [], decors = null, citations = []) {
   const gardees = slidesGardees(etude);
   const scenes = [], pistes = [];
   let debut = 0;
@@ -257,7 +296,7 @@ export function plan(etude, specs, dureesVoix, mesure, avertir, envs = [], decor
     let duree = Math.max(MINIMUM, v != null ? v + MARGE_VOIX : 0);
     if (i === gardees.length - 1) duree += BONUS_FINAL;
     duree = Math.round(duree * 30) / 30;
-    const voix = v != null ? { duree: v, env: envs[i] || null, texte: s.voix || "" } : null;
+    const voix = v != null ? { duree: v, env: envs[i] || null, texte: s.voix || "", citation: citations[i] || null } : null;
     scenes.push(new Scene(s, specs, i === gardees.length - 1, duree, mesure, avertir, voix, appelPartage(etude), decors));
     if (v != null) pistes.push({ scene: i, debut: debut + DEBUT_VOIX });
     debut += duree;

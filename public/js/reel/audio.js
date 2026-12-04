@@ -113,6 +113,23 @@ export async function decoder(octets) {
   return accelerer(brut, VITESSE);
 }
 
+// Recolle des morceaux de voix (récit, paroles d'homme…) avec un court silence entre eux.
+// Renvoie { buffer, bornes } : bornes[k] = [début, fin] du morceau k, en secondes.
+export const BLANC_MORCEAUX = 0.15;
+export function recoller(buffers) {
+  const taux = buffers[0].sampleRate, blanc = Math.round(BLANC_MORCEAUX * taux);
+  const n = buffers.reduce((t, b) => t + b.length, 0) + blanc * (buffers.length - 1);
+  const out = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: taux });
+  const bornes = [];
+  let o = 0;
+  buffers.forEach((b, k) => {
+    for (let c = 0; c < 2; c++) out.getChannelData(c).set(b.getChannelData(Math.min(c, b.numberOfChannels - 1)), o);
+    bornes.push([o / taux, (o + b.length) / taux]);
+    o += b.length + (k < buffers.length - 1 ? blanc : 0);
+  });
+  return { buffer: out, bornes };
+}
+
 // ---------- débit de la voix ----------
 // La voix est jouée un peu plus vite, sans changer sa hauteur (WSOLA : on recolle des morceaux
 // de 40 ms choisis pour s'enchaîner sans à-coup). Fait ici plutôt que chez ElevenLabs : le réglage

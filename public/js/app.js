@@ -290,6 +290,8 @@ $("btn-recommencer").addEventListener("click", () => {
 // ---------- Reel ----------
 const CLE = "etude-biblique:cle-elevenlabs";
 const VOIX = "etude-biblique:voix";
+const VOIX_HOMME = "etude-biblique:voix-homme"; // "" = choix par défaut, "aucune" = tout par la narratrice
+const BRIAN = "nPczCjzI2devNBz1zQrb"; // voix d'homme fournie par ElevenLabs (grave et posée), utilisable en gratuit
 let reel = null; // { blob, nom, url }
 const lire = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -318,7 +320,29 @@ function remplirVoix(voix, choisie) {
   const defaut = voix.find((v) => v.id === choisie) || voix.find((v) => !v.payante) || voix[0];
   if (defaut) { sel.value = defaut.id; ecrire(VOIX, defaut.id); }
   sel.hidden = $("voix-label").hidden = false;
+  remplirVoixHomme(voix);
   return defaut;
+}
+
+// Voix des paroles d'hommes : celle choisie, sinon une voix du compte dont le nom contient « homme », sinon Brian.
+function voixHommeParDefaut(voix) {
+  return (voix.find((v) => /homme/i.test(v.nom)) || voix.find((v) => v.id === BRIAN) || {}).id || "aucune";
+}
+function remplirVoixHomme(voix) {
+  const sel = $("voix-homme");
+  sel.innerHTML = "";
+  const aucune = document.createElement("option");
+  aucune.value = "aucune"; aucune.textContent = "Aucune : tout est lu par la voix des Reels";
+  sel.append(aucune);
+  for (const v of voix) {
+    const o = document.createElement("option");
+    o.value = v.id; o.textContent = v.nom + (v.payante ? " — forfait payant" : "");
+    sel.append(o);
+  }
+  const choisie = lire(VOIX_HOMME);
+  sel.value = choisie && [...sel.options].some((o) => o.value === choisie) ? choisie : voixHommeParDefaut(voix);
+  ecrire(VOIX_HOMME, sel.value);
+  sel.hidden = $("voix-homme-label").hidden = false;
 }
 
 async function verifierCle() {
@@ -339,6 +363,7 @@ async function verifierCle() {
 $("cle").value = lire(CLE);
 $("btn-voix").addEventListener("click", verifierCle);
 $("voix").addEventListener("change", () => ecrire(VOIX, $("voix").value));
+$("voix-homme").addEventListener("change", () => ecrire(VOIX_HOMME, $("voix-homme").value));
 
 $("btn-reel").addEventListener("click", () => lancerReel("complet"));
 $("btn-reel-verset").addEventListener("click", () => {
@@ -364,6 +389,9 @@ async function lancerReel(type) {
   }
   let voiceId = lire(VOIX);
   if (!voiceId) { const v = await verifierCle(); if (!v) { fermerSon(); $("reglages").open = true; return; } voiceId = v.id; }
+  // réglage jamais ouvert depuis l'arrivée des voix d'hommes : Brian par défaut (voix fournie à tous les comptes)
+  let voiceIdHomme = lire(VOIX_HOMME) || BRIAN;
+  if (voiceIdHomme === "aucune") voiceIdHomme = null;
 
   $("btn-reel").disabled = true;
   $("reel-progres").hidden = false;
@@ -381,7 +409,7 @@ async function lancerReel(type) {
   }, 5000);
   try {
     const fabriquer = type === "verset" ? creerReelVerset : creerReel;
-    const r = await fabriquer(etat.etude, { cle, voiceId, contexteAudio }, (t, f) => {
+    const r = await fabriquer(etat.etude, { cle, voiceId, voiceIdHomme, contexteAudio }, (t, f) => {
       if (t !== derniere.texte || Math.abs((f || 0) - derniere.f) >= 0.01) derniere = { t: performance.now(), texte: t, f: f || 0 };
       $("reel-etape").textContent = t;
       $("reel-barre").style.width = `${Math.round((f || 0) * 100)}%`;
